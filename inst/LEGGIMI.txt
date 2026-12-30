@@ -1,0 +1,26 @@
+TARAFBOX 2.0
+
+PARTIRE
+1. Metti TarafBox come effetto sulla traccia della chitarra (in FL Studio: uno slot del Mixer).
+2. Suona forte e regola INGRESSO finche' la barra LIV sul display arriva a circa tre quarti.
+3. Clic sul display arancione per scegliere un preset.
+
+IL DISPLAY mostra preset, accordatore, livello e il valore della manopola che stai muovendo.
+
+COMANDI
+- Manopole: trascina su o giu'. Shift = regolazione fine. Doppio clic = valore di partenza. Va bene anche la rotella.
+- Selettori a freccia: un clic passa alla posizione successiva. TONALITA' si trascina.
+- La finestra si ridimensiona dall'angolo, se la DAW lo permette.
+
+STRUMENTI
+- Seguono UNA nota alla volta. Se fai un accordo torna la chitarra.
+- Suona pulito, meglio con il pickup al manico.
+- ESPRESSIONE cambia dinamica e grinta. Sul tambal fa partire il tremolo dei martelletti.
+
+JAM
+- RISPONDE: suona una frase, fermati, e il solista risponde partendo dalle tue note.
+- IMPROVVISA: il solista suona da solo sopra la band.
+- TONALITA' Auto la ricava da quello che suoni. Se sbaglia, sceglila a mano.
+- Levetta su DAW: la band segue tempo e battuta del progetto quando e' in play.
+
+LATENZA: driver ASIO e buffer 64 o 128 campioni.

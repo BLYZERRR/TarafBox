@@ -1,0 +1,13 @@
+TarafBox 2.0 e' distribuito con licenza GNU GPL v3 (https://www.gnu.org/licenses/gpl-3.0.html), perche' usa catture di ampli
+rilasciate con quella licenza. Se lo ridistribuisci, devi fornire anche i sorgenti (TarafBox-Sorgenti.zip).
+
+AMPLI: catture neurali da GuitarML ToneLibrary (GPL-3.0), https://github.com/GuitarML/ToneLibrary
+FRAMEWORK: DISTRHO Plugin Framework, (c) Filipe Coelho e altri, ISC, https://github.com/DISTRHO/DPF
+CAMPIONI CC0: Karoryfer Samples (Weresax, Black And Blue Basses, Big Rusty Drums, Emilyguitar), Versilian Studios (VSCO 2 CE, VCSL),
+  Virtuosity Drums, D. Smolken double bass
+CAMPIONI CC BY: jRhodes3d di J. Learman; FluidR3 GM (tambal, nai, fisarmonica) CC BY 3.0, via gleitz/midi-js-soundfonts.
+  I campioni sono stati tagliati, livellati, equalizzati e messi in loop.
+DECODIFICA: stb_vorbis di Sean Barrett (pubblico dominio)
+FONT: Archivo Black, Fira Sans, VT323, Jersey 10 (SIL OFL 1.1)
+
+I titoli nei preset indicano solo l'ispirazione del suono. Nessun legame con artisti, editori o marchi.
