@@ -8,11 +8,11 @@ OutFile "..\pk\TarafBox-Installer.exe"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 InstallDir "$PROGRAMFILES64\TarafBox"
-BrandingText "TarafBox 2.0"
-VIProductVersion "2.0.0.0"
+BrandingText "TarafBox 2.1"
+VIProductVersion "2.1.0.0"
 VIAddVersionKey "ProductName" "TarafBox"
 VIAddVersionKey "FileDescription" "Installer TarafBox"
-VIAddVersionKey "FileVersion" "2.0.0"
+VIAddVersionKey "FileVersion" "2.1.0"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_ICON "icona.ico"
 !define MUI_UNICON "icona.ico"
@@ -89,7 +89,7 @@ Section "Plugin VST3 (FL Studio, Ableton, Cubase, REAPER...)" S1
     Abort
   WriteUninstaller "$INSTDIR\Disinstalla.exe"
   WriteRegStr HKLM "${UK}" "DisplayName" "TarafBox"
-  WriteRegStr HKLM "${UK}" "DisplayVersion" "2.0.0"
+  WriteRegStr HKLM "${UK}" "DisplayVersion" "2.1.0"
   WriteRegStr HKLM "${UK}" "Publisher" "TarafBox"
   WriteRegStr HKLM "${UK}" "DisplayIcon" "$INSTDIR\Disinstalla.exe"
   WriteRegStr HKLM "${UK}" "UninstallString" '"$INSTDIR\Disinstalla.exe"'

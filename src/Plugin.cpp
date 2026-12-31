@@ -13,7 +13,7 @@ protected:
  const char*getDescription()const override{return "Chitarra che diventa un'intera taraf: ampli, effetti, strumenti e jam";}
  const char*getMaker()const override{return "TarafBox";}
  const char*getLicense()const override{return "GPL-3.0";}
- uint32_t getVersion()const override{return d_version(2,0,0);}
+ uint32_t getVersion()const override{return d_version(2,1,0);}
  void initParameter(uint32_t i,Parameter&p)override{const PInfo&q=PI[i];p.hints=i>=kNumIn?kParameterIsOutput:kParameterIsAutomatable;p.name=q.name;p.symbol=q.id;p.unit=q.unit;p.ranges.min=q.mn;p.ranges.max=q.mx;p.ranges.def=q.def;
   if(q.opt){p.hints|=kParameterIsInteger;if(q.nopt==2&&q.opt==oOnOff)p.hints|=kParameterIsBoolean;ParameterEnumerationValue*v=new ParameterEnumerationValue[q.nopt];for(int k=0;k<q.nopt;k++){v[k].value=q.mn+k;v[k].label=q.opt[(int)q.mn+k>=10&&q.opt==oInst?9:(q.opt==oInst?(int)q.mn+k:k)];}p.enumValues.count=q.opt==oInst&&q.mn>0?q.nopt-1:q.nopt;p.enumValues.values=v;p.enumValues.restrictedMode=true;}}
  void initProgramName(uint32_t i,String&n)override{n=PR[i].name;}

@@ -18,25 +18,25 @@ struct Shots{struct V{int s=-1;double p=0;float r=1,gl=0,gr=0,e=1,k=1;int del=0,
  void init(float f){fs=f;B=&Bank::get();for(auto&x:v)x.s=-1;}
  void choke(int g,float ms){float k=expf(-6.9f/(ms*.001f*fs));for(auto&x:v)if(x.s>=0&&x.grp==g&&x.del<=0)x.k=k;}
  V*hit(int s,float gain,float rate,float pan,int del,int grp){if(s<0)return nullptr;int b=nx;for(int i=0;i<NV;i++){int j=(nx+i)%NV;if(v[j].s<0){b=j;break;}}nx=(b+1)%NV;V&x=v[b];x.s=s;x.p=0;x.r=rate*48000.f/fs;x.gl=gain*sqrtf(1-pan);x.gr=gain*sqrtf(1+pan);x.e=1;x.k=1;x.del=del;x.grp=grp;x.hold=0;return &x;}
- void note(int inst,float midi,float vel,float pan,int del,int grp,float hold=0){if(inst==3)midi+=.09f;int l1=B->near(inst,1,midi),l0=B->near(inst,0,midi);int s=(l0>=0&&vel<.5f)?l0:l1;V*x=hit(s,vel*(s==l0?1.5f:1.f),powf(2,(midi-BANK[s].root)/12),pan,del,grp);if(x)x->hold=hold*fs;}
+ void note(int inst,float midi,float vel,float pan,int del,int grp,float hold=0){int l1=B->near(inst,1,midi),l0=B->near(inst,0,midi);int s=(l0>=0&&vel<.5f)?l0:l1;V*x=hit(s,vel*(s==l0?1.5f:1.f),powf(2,(midi-BANK[s].root)/12),pan,del,grp);if(x)x->hold=hold*fs;}
  void tick(float&l,float&r){for(auto&x:v){if(x.s<0)continue;if(x.del>0){x.del--;continue;}const BankE&b=BANK[x.s];float a=herm(B->d[x.s],b.ch,B->n[x.s],x.p,0),c=b.ch==2?herm(B->d[x.s],2,B->n[x.s],x.p,1):a;l+=a*x.gl*x.e;r+=c*x.gr*x.e;x.p+=x.r;if(x.hold>0&&--x.hold<=0)x.k=expf(-6.9f/(.07f*fs));x.e*=x.k;if(x.p>=B->n[x.s]-3||x.e<1e-4f)x.s=-1;}}
 };
 // fiati e archi campionati che seguono la chitarra
 struct SampV{struct L{int s=-1;double p=0;float g=0,gt=0,k=.01f;double inc=0;};L la[8];float fs=48000;const Bank*B=nullptr;int in=0;float f=220,ft=220,gl=0,amp=0,at=0,gA=.01f,vp=0,ve=0,age=0,scoop=0,note=0,lp1=0,lp2=0,lc=.5f,trem=0;int k=0;Rng r;Biq nz,body;
  void init(float s,int seed){fs=s;B=&Bank::get();r.s=seed*977+3;nz.bp(1700,.6f,s);reset();}
  void reset(){for(auto&x:la)x.s=-1;amp=at=lp1=lp2=0;}
- void set(int i){if(i==in)return;in=i;reset();if(i==SAX)body.pk(1100,.8f,2.5f,fs);else if(i==CLAR)body.pk(1800,.8f,2.f,fs);else if(i==VIOL)body.pk(2800,.9f,2.f,fs);else if(i==TROM)body.hs(5000,2,fs);else body.pk(2500,.8f,1.5f,fs);}
+ void set(int i){if(i==in)return;in=i;reset();if(i==SAX)body.pk(1100,.8f,2.5f,fs);else if(i==CLAR)body.pk(1800,.8f,2.f,fs);else if(i==VIOL)body.pk(2600,.8f,1.f,fs);else if(i==TROM)body.hs(5000,2,fs);else body.pk(2500,.8f,1.5f,fs);}
  void start(float fr,float vel,bool leg){float m=ftom(fr);note=m;float kr=1/((leg?.045f:.014f)*fs);for(auto&x:la)if(x.s>=0){x.gt=0;x.k=kr;}
   int s0=B->near(in,0,m),s1=B->near(in,1,m);float w=clampf((vel-.32f)*2.2f,0,1);if(in==FISA)s0=-1;if(s0<0)w=1;else if(s1<0)w=0;else if(fabsf(BANK[s1].root-BANK[s0].root)>3)w=fabsf(BANK[s1].root-m)<fabsf(BANK[s0].root-m)?1:0;
   // le due dinamiche insieme creerebbero battimenti: si sceglie, con timbro continuo dal filtro
-  int s=w>.5f?s1:s0;L*q=nullptr;for(auto&x:la)if(x.s<0){q=&x;break;}if(!q){q=&la[0];for(auto&x:la)if(x.g<q->g)q=&x;}q->s=s;q->p=leg?48000*(in==VIOL?.30:.14):0;q->g=leg?0:1;q->gt=1;q->k=1/(.038f*fs);}
+  int s=w>.5f?s1:s0;L*q=nullptr;for(auto&x:la)if(x.s<0){q=&x;break;}if(!q){q=&la[0];for(auto&x:la)if(x.g<q->g)q=&x;}q->s=s;q->p=leg?48000*(in==VIOL?.24:in==NAI?.20:.14):0;q->g=leg?0:1;q->gt=1;q->k=1/(.038f*fs);}
  void on(float fr,float a){age=0;ve=0;scoop=in==SAX?-.35f:in==TROM?-.2f:in==NAI?-.3f:in==VIOL?-.12f:0;if(amp<.02f){f=fr;amp=0;}ft=fr;at=a;start(fr,a,false);}
  void move(float fr,float a){at=a;float m=ftom(fr);ft=fr;if(fabsf(m-note)>1.35f){start(fr,a,true);ve*=.3f;age=std::min(age,.12f);}}
  float tick(float ex,float vib){if(amp<1e-5f&&at<=0)return 0;
-  if((k++&15)==0){float dt=16/fs;age+=dt;ve=clampf((age-.22f)*2.6f,0,1);scoop*=expf(-dt/.03f);f*=powf(ft/f,1-expf(-dt/.016f));vp+=(in==VIOL?5.8f:in==FISA?5.f:5.15f)*dt*(1+.08f*r.b());if(vp>1)vp-=1;float v=sinf(2*PIf*vp);float d=vib*ve*(in==VIOL?.16f:in==CLAR?.16f:in==FISA?.0f:in==NAI?.22f:.36f);trem=1+v*vib*ve*(in==FISA?.12f:in==NAI?.16f:.07f);
+  if((k++&15)==0){float dt=16/fs;age+=dt;ve=clampf((age-.22f)*2.6f,0,1);scoop*=expf(-dt/.03f);f*=powf(ft/f,1-expf(-dt/.016f));vp+=(in==VIOL?5.8f:in==FISA?5.f:5.15f)*dt*(1+.08f*r.b());if(vp>1)vp-=1;float v=sinf(2*PIf*vp);float d=vib*ve*(in==VIOL?.34f:in==CLAR?.16f:in==FISA?.0f:in==NAI?.05f:.36f);trem=1+v*vib*ve*(in==FISA?.12f:in==NAI?.05f:in==VIOL?.13f:.07f);
    float ff=f*powf(2,(scoop+v*d+.012f*r.b())/12);for(auto&x:la)if(x.s>=0)x.inc=ff/mtof(BANK[x.s].root)*48000/fs;float atk=.004f,rl=in==VIOL?.10f:in==FISA?.05f:.055f;gA=1-expf(-1/(fs*(at>amp?atk+.012f*(age>.05f):at<=0?rl:.06f)));float br=clampf(amp*.75f+(ex-.5f)*.7f+.12f,.05f,1);lc=1-expf(-2*PIf*(900+15000*br*br)/fs);}
   amp+=gA*(at-amp);float o=0;for(auto&x:la){if(x.s<0)continue;const BankE&b=BANK[x.s];x.g+=clampf(x.gt-x.g,-x.k,x.k);o+=herm(B->d[x.s],1,b.le+64,x.p,0)*sinf(x.g*1.5708f);x.p+=x.inc;if(x.p>=b.le)x.p-=b.le-b.ls;if(x.gt<=0&&x.g<=0)x.s=-1;}
-  if(in==NAI)o+=nz.p(r.b())*.10f*ex*(.3f+expf(-age*22)*1.6f);
+  if(in==NAI)o+=nz.p(r.b())*.035f*ex*(.3f+expf(-age*22)*1.6f);
   if(in==SAX&&ex>.55f){float g=(ex-.55f)*9;o=tanhf(o*(1+g))/(1+g*.45f);}
   lp1+=lc*(o-lp1);lp2+=lc*(lp1-lp2);return body.p(.35f*lp1+.65f*lp2)*amp*trem*2.5f;}
 };

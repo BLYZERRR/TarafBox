@@ -1,11 +1,14 @@
-TarafBox 2.0 e' distribuito con licenza GNU GPL v3 (https://www.gnu.org/licenses/gpl-3.0.html), perche' usa catture di ampli
+TarafBox 2.1 e' distribuito con licenza GNU GPL v3 (https://www.gnu.org/licenses/gpl-3.0.html), perche' usa catture di ampli
 rilasciate con quella licenza. Se lo ridistribuisci, devi fornire anche i sorgenti (TarafBox-Sorgenti.zip).
 
 AMPLI: catture neurali da GuitarML ToneLibrary (GPL-3.0), https://github.com/GuitarML/ToneLibrary
 FRAMEWORK: DISTRHO Plugin Framework, (c) Filipe Coelho e altri, ISC, https://github.com/DISTRHO/DPF
 CAMPIONI CC0: Karoryfer Samples (Weresax, Black And Blue Basses, Big Rusty Drums, Emilyguitar), Versilian Studios (VSCO 2 CE, VCSL),
   Virtuosity Drums, D. Smolken double bass
-CAMPIONI CC BY: jRhodes3d di J. Learman; FluidR3 GM (tambal, nai, fisarmonica) CC BY 3.0, via gleitz/midi-js-soundfonts.
+VIOLINO: University of Iowa Electronic Music Studios, Musical Instrument Samples (uso libero), violinista Leonid Iogansen
+TAMBAL: ricavato dallo Steinway B di VCSL (CC0), rielaborato armonica per armonica
+NAI: Milton Pan Flute di Milton Paredes, mpj factory studios, Quito (CC BY-SA 4.0), musical-artifacts.com/artifacts/628
+CAMPIONI CC BY: jRhodes3d di J. Learman; FluidR3 GM (fisarmonica) CC BY 3.0, via gleitz/midi-js-soundfonts.
   I campioni sono stati tagliati, livellati, equalizzati e messi in loop.
 DECODIFICA: stb_vorbis di Sean Barrett (pubblico dominio)
 FONT: Archivo Black, Fira Sans, VT323, Jersey 10 (SIL OFL 1.1)

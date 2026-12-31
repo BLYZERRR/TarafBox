@@ -33,14 +33,14 @@ struct Line{std::vector<float>b;int w=0,m=0;void init(int n){int s=1;while(s<n+4
 // ---------------------------------------------------------------- intonazione
 struct Tracker{
  int dec=4,cnt=0,fill=0,hop=0;float fsd=12000;Biq l1,l2;static const int N=512,W=256;float ring[N];int wp=0;
- float buf[N];float freq=0,cand=0,clar=1;int candN=0;bool voiced=false;
+ float buf[N];float freq=0,cand=0,clar=1;int candN=0,lost=0;bool voiced=false;
  void init(float fs){dec=std::max(1,(int)lroundf(fs/12000));fsd=fs/dec;l1.lp(1900,.54f,fs);l2.lp(1900,1.3f,fs);memset(ring,0,sizeof ring);cnt=hop=0;freq=0;voiced=false;}
  float dsOut=0;bool dsNew=false;
  bool push(float x,float env,float thr){ // true quando c'e' una nuova stima
   x=l2.p(l1.p(x));dsNew=false;if(++cnt<dec)return false;cnt=0;ring[wp]=x;wp=(wp+1)%N;dsOut=x;dsNew=true;
   if(++hop<56)return false;hop=0;
   if(env<thr){voiced=false;candN=0;clar=1;return true;}
-  int T=std::min(W-2,(int)(fsd/72));int L=W-30+T;for(int i=0;i<L;i++)buf[i]=ring[(wp-L+i+2*N)%N];int w=L-T-1;
+  int T=std::min(W-2,(int)(fsd/72));int L=W-30+T;for(int i=0;i<L;i++)buf[i]=ring[(wp-1-i+2*N)%N];int w=L-T-1;
   float d[W+2];d[0]=1;float run=0;int mn=std::max(4,(int)(fsd/1450));
   for(int t=1;t<=T;t++){float s=0;for(int i=0;i<w;i++){float e=buf[i]-buf[i+t];s+=e*e;}run+=s;d[t]=run>1e-12f?s*t/run:1;}
   int best=-1;for(int t=mn;t<T;t++)if(d[t]<.14f){while(t+1<T&&d[t+1]<d[t])t++;best=t;break;}
@@ -48,9 +48,9 @@ struct Tracker{
   clar=d[best];if(clar>.3f){voiced=false;candN=0;return true;}
   float a=d[best-1],b=d[best],c=d[best+1],den=a-2*b+c;float off=fabsf(den)>1e-9f?clampf(.5f*(a-c)/den,-.5f,.5f):0;
   float f=fsd/(best+off);
-  if(cand>0&&fabsf(12*log2f(f/cand))<.8f)candN++;else candN=1;cand=f;
-  bool near=freq>0&&voiced&&fabsf(12*log2f(f/freq))<1.5f;
-  if(near||candN>=2){freq=f;voiced=true;}
+  if(cand>0&&fabsf(12*log2f(f/cand))<.45f)candN++;else candN=1;cand=f;
+  float j=freq>0?12*log2f(f/freq):0;int need=!voiced?3:fabsf(j)<.9f?1:j<-9?6:clar>.12f?4:2;
+  if(candN>=need){freq=f;voiced=true;lost=0;}else if(voiced&&++lost>9){voiced=false;lost=0;}
   return true;}
 };
 
@@ -137,15 +137,15 @@ struct Cimbalom{ // țambal: corde doppie martellate
 #include "sampler.hpp"
 namespace tb{
 struct Player{ // campioni reali + organo/synth + țambal
- Voice v;SampV s;Shots t;Cimbalom c;int in=0;float cf=0,cv=0;bool held=false;float tr=0;Rng r;int kind()const{return in<=0?0:in==TAMB?1:in>=ORGA?2:3;}
+ Voice v;SampV s;Shots t;Cimbalom c;int in=0;float cf=0,cv=0;bool held=false;float tr=0;int os=0;Rng r;float reg(float f){static const float lo[]={0,49,50,0,55,52,67,0,0,0};float m=ftom(f);while(m+os<lo[in])os+=12;while(os>0&&m+os-12>=lo[in]+(lo[in]>0?5:-99))os-=12;return os?f*powf(2,os/12.f):f;}int kind()const{return in<=0?0:in==TAMB?1:in>=ORGA?2:3;}
  void init(const Tables*T,float fs,int seed){v.init(T,fs,seed);s.init(fs,seed);t.init(fs);c.init(fs);r.s=seed*31+7;held=false;}
- void set(int i){if(i==in)return;off();in=i;if(kind()==2)v.set(i);else if(kind()==3)s.set(i);}
- void strike(float f,float a){t.note(3,ftom(f)+.03f*r.b(),a,-.1f+.2f*r.u(),0,1);c.strike(f,a*.8f);}
- void on(float f,float a){cf=f;cv=a;held=true;switch(kind()){case 1:strike(f,clampf(a,.1f,1));tr=0;break;case 2:v.target(f,a);v.onset();break;case 3:s.on(f,a);}}
- void move(float f,float a){if(!held){on(f,a);return;}cv=a;switch(kind()){case 1:if(fabsf(12*log2f(f/cf))>.7f)on(f,a);break;case 2:cf=f;v.target(f,a);break;case 3:cf=f;s.move(f,a);}}
- void off(){if(held&&kind()==1)t.choke(1,900);held=false;v.at=0;s.at=0;}
+ void set(int i){if(i==in)return;off();in=i;os=0;if(kind()==2)v.set(i);else if(kind()==3)s.set(i);}
+ void strike(float f,float a){t.note(3,ftom(f)+.03f*r.b(),a,-.1f+.2f*r.u(),0,1);}
+ void on(float f,float a){f=reg(f);cf=f;cv=a;held=true;switch(kind()){case 1:strike(f,clampf(a,.1f,1));tr=-2.2f;break;case 2:v.target(f,a);v.onset();break;case 3:s.on(f,a);}}
+ void move(float f,float a){if(!held){on(f,a);return;}f=reg(f);cv=a;switch(kind()){case 1:if(fabsf(12*log2f(f/cf))>.7f)on(f,a);break;case 2:cf=f;v.target(f,a);break;case 3:cf=f;s.move(f,a);}}
+ void off(){if(held&&kind()==1)t.choke(1,2600);held=false;v.at=0;s.at=0;}
  float tick(float ex,float vib){switch(kind()){case 0:return 0;case 2:return v.tick(ex,vib)*.8f;case 3:return s.tick(ex,vib)*.8f;}
-  c.dampA=held?1.f:.9985f;if(held&&ex>.25f){tr+=(9+5*ex)/c.fs;if(tr>=1){tr-=1;strike(cf,clampf(cv*(.28f+.35f*ex)*(.82f+.36f*r.u()),.06f,1));}}float a=0,b=0;t.tick(a,b);return (a+b)*.62f+c.tick()*.16f;}
+  c.dampA=held?1.f:.9985f;if(held&&ex>.25f){tr+=(9+5*ex)/c.fs;if(tr>=1){tr-=1;strike(cf,clampf(cv*(.28f+.35f*ex)*(.82f+.36f*r.u()),.06f,1));}}float a=0,b=0;t.tick(a,b);return (a+b)*.40f;}
 };
 // ---------------------------------------------------------------- band
 struct Style{int spb,steps;float swing;const char*kick,*snare,*hat,*open,*bass,*chord;int chInst;int bars;int pr[2][12][2];int scale;int kit,bassI;};
@@ -161,6 +161,9 @@ static const Style ST[8]={
  {4,16,0,"X.xxX.xxX.xxX.xx","....X.......X...","x...x...x...x...","x...............","1.111.111.111.11","X..x..X..x..X.x.",14,4,{{{0,0},{0,0},{8,0},{10,0}},{{0,1},{0,1},{8,0},{1,0}}},0,1,10}};
 static const int CHT[5][4]={{0,4,7,12},{0,3,7,12},{0,4,7,10},{0,3,7,10},{0,4,7,11}};
 struct Note{int deg;float t,d;};
+#ifndef TB_TRACE
+#define TB_TRACE(m)
+#endif
 struct Engine{
  float fs=48000;float P_[kNumAll];Tables T;Rng rng;
  // ingresso
@@ -175,12 +178,12 @@ struct Engine{
  double pos=0;int lastStep=-1;float bpm=110;bool hostPlay=false;double hostBeat=0;float hostBpm=120;int key=9;bool minor=true;float zr[48],zi[48],cr[48],ci[48],chroma[12];float jamG=0;int curChord=0,curType=1;float offT[40];
  float chLv[16]={1,1,1,1.15f,1,1,1,1,.9f,1,1,1,1.2f,2.f,1.35f,1};
  // solista
- Note ph[64];int nph=0;float sil=0;bool userOn=false;int lastU=-99;double uStart=0;Note rp[64];int nrp=0;double rpT0=0;bool replying=false;int rpI=0;double noteEnd=0;int mel=7,dir=1,gapS=0;float soloAct=0;double absB=0;float chOff=0;
+ float sil=0;bool userOn=false;int lastU=-99;float soloAct=0;double absB=0;float chOff=0;Reverb room;float bcE=0;
  void init(float f){fs=f;T.init(f);for(int i=0;i<kNumAll;i++)P_[i]=PI[i].def;tr.init(f);hpIn.hp(60,.7f,f);
   half=f>70000;afs=half?f/2:f;for(Biq*b:{&dU,&dD})b->lp(f*.21f,.54f,f);for(Biq*b:{&dU2,&dD2})b->lp(f*.21f,1.31f,f);curAmp=-1;cab.init(afs);ts.load(4);dcB.hp(18,.7f,afs);dbl.init(f*.05f);clA.pk(3500,.8f,-9,afs);clB.hs(7500,9,afs);dHp.hp(28,.7f,afs);
   modL.init(f*.05f);dlL.init(f*1.1f);dlR.init(f*1.1f);dhL.hp(130,.7f,f);dhR=dhL;rvb.init(f);oct.init(f);waL.init(f);waR.init(f);
   dt.t(120,f);dt.y=380*f/1000;for(auto&s:sm)s.t(15,f);main_.init(&T,f,1);harm_.init(&T,f,2);solo.init(&T,f,3);for(int i=0;i<4;i++)cho[i].init(&T,f,10+i);dr.init(f);ba.init(f);cs.init(f);
-  for(int i=0;i<48;i++){float w=2*PIf*mtof(40+i)/tr.fsd,r=expf(-2*PIf*mtof(40+i)*.018f/tr.fsd);cr[i]=r*cosf(w);ci[i]=r*sinf(w);zr[i]=zi[i]=0;}for(auto&c:chroma)c=0;for(auto&x:lastTone)x=-9;lastStep=-1;pos=absB=0;}
+  for(int i=0;i<48;i++){float w=2*PIf*mtof(40+i)/tr.fsd,r=expf(-2*PIf*mtof(40+i)*.018f/tr.fsd);cr[i]=r*cosf(w);ci[i]=r*sinf(w);zr[i]=zi[i]=0;}for(auto&c:chroma)c=0;for(auto&x:lastTone)x=-9;lastStep=-1;pos=absB=0;nun=nrp=0;replying=false;planEnd=0;room.init(f);}
  // ---- scale
  int scaleOf(int*o){static const int M[]={0,2,4,5,7,9,11},m[]={0,2,3,5,7,8,10},h[]={0,2,3,5,7,8,11},bl[]={0,3,5,6,7,10},bM[]={0,2,3,4,7,9};int k=ST[(int)P_[pStyle]].scale;const int*s;int n=7;
   if(k==1){s=minor?bl:bM;n=6;}else if(minor)s=k==2?h:m;else s=M;for(int i=0;i<n;i++)o[i]=s[i];return n;}
@@ -208,24 +211,54 @@ struct Engine{
    else for(int i=0;i<4;i++){int n=key+curChord+CHT[curType][i];n=52+((n-52)%12+12)%12;if(i==3&&CHT[curType][3]==12)n+=12;if(in==TAMB)cs.note(3,(float)n,v*.6f,-.25f,(int)(i*.004f*fs),5);else if(in==12)cs.note(12,(float)n,v*(.5f+.1f*rng.u()),-.15f,(int)(i*.003f*fs),5);else{cho[i].set(in);cho[i].target(mtof(n),v*.42f);cho[i].onset();}}
    int st=(int)P_[pStyle];chOff=in==13?sd*4.5f:in==14?(c=='X'?sd*2.4f:sd*1.1f):st==1?sd*1.8f:st==6?sd*2.2f:in==TAMB?sd*1.7f:sd*1.3f;}
  }
- // ---- frase dell'utente
- void userNote(float midi,double t){int d=midiToDeg((int)lroundf(midi));if(nph>0&&ph[nph-1].d<=0)ph[nph-1].d=float(t-uStart-ph[nph-1].t);if(nph==0)uStart=t;if(nph<48)ph[nph++]={d,float(t-uStart),0};}
- void makeReply(double t){if(nph<2){nph=0;return;}nrp=0;double grid=.5;rpT0=std::ceil(t/grid)*grid;int sh=(int[]){0,2,-1,4,1}[rng.i(5)];float len=ph[nph-1].t+ph[nph-1].d;int from=0;if(len>8)while(from<nph-2&&ph[from].t<len-8)from++;float t0=ph[from].t;
-  for(int i=from;i<nph&&nrp<60;i++){int d=ph[i].deg+sh;if(rng.u()<.28f)d+=rng.u()<.5f?1:-1;float q=roundf((ph[i].t-t0)*4)/4;float du=std::max(.2f,ph[i].d*.92f);if(nrp&&q<=rp[nrp-1].t)continue;
-   if(du>.9f&&rng.u()<.45f&&nrp<57){rp[nrp++]={d,q,du*.5f};rp[nrp++]={d+(rng.u()<.5f?1:2),q+roundf(du*2)/4,du*.45f};}else rp[nrp++]={d,q,du};}
-  while(degToMidi(rp[0].deg)<57)for(int i=0;i<nrp;i++)rp[i].deg+=7;while(degToMidi(rp[0].deg)>82)for(int i=0;i<nrp;i++)rp[i].deg-=7;
-  Note&e=rp[nrp-1];for(int k=0;k<4;k++){if(chordTone(degToMidi(e.deg)))break;e.deg+=k%2?-(k+1):(k+1);}e.d=std::max(e.d,1.2f);
-  rpI=0;replying=true;nph=0;}
- void soloNote(int deg,float vel,double end){int m=degToMidi(deg);while(m<55)m+=12;while(m>86)m-=12;float f=mtof(m);float a=.55f+.4f*vel;if(solo.held&&solo.in!=TAMB&&rng.u()<.5f)solo.move(f,a);else solo.on(f,a);noteEnd=end;}
- void soloist(double t,bool newStep,int s,const Style&S){int mode=(int)P_[pSoloMode];
-  if(mode==0){if(solo.held)solo.off();replying=false;return;}
+ // ---- solista: ascolta, tiene conto di metro e armonia, risponde
+ struct UN{double t;float d;int m;float v;};UN un[64],rp[96];int nun=0,nrp=0,rpI=0,rc=0;bool replying=false,soloLong=false;double noteEnd=0,planEnd=0;
+ void chordAt(double b,const Style&S,int&r,int&ty){long long bar=(long long)floor(b*S.spb/S.steps+1e-6);int k=(int)(((bar%S.bars)+S.bars)%S.bars);r=(key+S.pr[minor][k][0])%12;ty=S.pr[minor][k][1];}
+ int chordMask(double b,const Style&S){int r,ty;chordAt(b,S,r,ty);int M=0;for(int i=0;i<4;i++)M|=1<<((r+CHT[ty][i])%12);return M;}
+ // scala del momento: quella della tonalita', piegata sulle note dell'accordo
+ int scaleMask(double b,const Style&S){static const int MA[]={0,2,4,5,7,9,11},MI[]={0,2,3,5,7,8,10},HA[]={0,2,3,5,7,8,11},DO[]={0,2,3,5,7,8,10},MX[]={0,2,4,5,7,9,10};const int*s=S.scale==1?(minor?DO:MX):minor?(S.scale==2?HA:MI):MA;int M=0,C=chordMask(b,S);for(int i=0;i<7;i++)M|=1<<((key+s[i])%12);
+  for(int c=0;c<12;c++)if((C>>c&1)&&!(M>>c&1)){for(int q:{(c+11)%12,(c+1)%12})if(!(C>>q&1))M&=~(1<<q);M|=1<<c;}return M;}
+ static bool inM(int m,int M){return M>>(((m%12)+12)%12)&1;}
+ static int snap(int m,int M,int dir=0){for(int k=0;k<7;k++){int a=dir>=0?m+k:m-k,b=dir>=0?m-k:m+k;if(inM(a,M))return a;if(inM(b,M))return b;}return m;}
+ static int walk(int m,int k,int M){int d=k>0?1:-1;m=snap(m,M,d);for(k=abs(k);k>0;k--)do m+=d;while(!inM(m,M));return m;}
+ static int deg(int a,int b,int M){a=snap(a,M);b=snap(b,M);int n=0,d=b>a?1:-1;while(a!=b){a+=d;if(inM(a,M))n+=d;}return n;} // gradi fra due note
+ void closeUser(double t){if(nun>0&&un[nun-1].d<=0)un[nun-1].d=std::max(.05f,(float)(t-un[nun-1].t));}
+ void userNote(float midi,double t,float v){closeUser(t);if(nun>0&&t-(un[nun-1].t+un[nun-1].d)>4)nun=0;if(nun>=60){memmove(un,un+20,sizeof(UN)*(nun-20));nun-=20;}un[nun++]={t,0,(int)lroundf(midi),v};}
+ void finishLine(const Style&S,bool cadence){ // registro, salti, finale, abbellimenti
+  if(nrp<1)return;static const int cen[]={0,64,69,69,74,68,76,69,67,64},lo[]={0,50,52,48,55,54,67,48,48,45},hi[]={0,79,86,86,93,80,91,86,84,84};int in=clampf(P_[pSoloInst]+.5f,1,9);
+  if(cadence){UN&e=rp[nrp-1];int r,ty;chordAt(e.t+.01,S,r,ty);int R=1<<r|1<<((r+CHT[ty][1])%12)|1<<((r+7)%12);int pr=nrp>1?rp[nrp-2].m:e.m;e.m=snap(e.m,R,e.m>pr?-1:1);if(nrp>2&&abs(rp[nrp-2].m-e.m)>4)rp[nrp-2].m=walk(e.m,rp[nrp-2].m>e.m?1:-1,scaleMask(rp[nrp-2].t+.01,S));e.d=std::max(e.d,1.4f);}
+  for(int i=1;i<nrp;i++){while(rp[i].m-rp[i-1].m>9)rp[i].m-=12;while(rp[i-1].m-rp[i].m>9)rp[i].m+=12;}
+  float mean=0,w=0;for(int i=0;i<nrp;i++){mean+=rp[i].m*rp[i].d;w+=rp[i].d;}mean/=w;int sh=12*(int)lroundf((cen[in]-mean)/12);for(int i=0;i<nrp;i++){int&m=rp[i].m;m+=sh;while(m<lo[in])m+=12;while(m>hi[in])m-=12;}
+  if(S.scale==2&&(in==CLAR||in==VIOL||in==NAI||in==FISA))for(int i=0;i<nrp&&nrp<90;i++)if(rp[i].d>=.9f&&rng.u()<.55f){int M=scaleMask(rp[i].t+.01,S);memmove(rp+i+2,rp+i+1,sizeof(UN)*(nrp-i-1));nrp++;rp[i+1]=rp[i];rp[i].m=walk(rp[i].m,1,M);rp[i].d=.125f;rp[i+1].t+=.125;rp[i+1].d-=.125f;i++;}
+  rpI=0;replying=true;}
+ void makeReply(double t,const Style&S){UN c[64];int n=0;for(int i=0;i<nun;i++){if(un[i].d<=0)un[i].d=.3f;if(i+1<nun&&un[i].d<.13f&&un[i+1].t-un[i].t<.14)continue;c[n++]=un[i];}nun=0;double B=(double)S.steps/S.spb,H=S.steps==14?B:B/2,g=1./S.spb;
+  double end=n?c[n-1].t+std::min(c[n-1].d,1.f):0;int f=0;while(f<n&&c[f].t<end-2*B)f++;
+  if(n-f<3){improvise(t,S,1);return;}
+  double sh=std::ceil((t+.10-c[f].t)/H)*H;nrp=0;UN o[64];int k=0;
+  for(int i=f;i<n;i++){double q=std::round(c[i].t/g)*g;if(k&&q<=o[k-1].t+1e-6){if(c[i].d>o[k-1].d){o[k-1].m=c[i].m;o[k-1].d=c[i].d;}continue;}o[k++]={q,c[i].d,c[i].m,c[i].v};}
+  for(int i=0;i<k;i++){double nx=i+1<k?o[i+1].t:1e9;float gap=(float)(nx-o[i].t);o[i].d=i+1<k&&o[i].d>.55f*gap?gap:std::max((float)g*.8f,std::min(gap,(float)(std::round(o[i].d/g)*g)));}
+  // tre modi di rispondere: eco che risolve, progressione, contorno rovesciato. Vince chi sta meglio sugli accordi
+  int var=rc++%3;float best=-1e9;int bk=0,bv=0;int M0=scaleMask(o[0].t+.01,S);
+  for(int v=0;v<3;v++)for(int s=-3;s<=3;s++){if(v==0&&s)continue;if(v==1&&!s)continue;float sc=v==var?.22f:0,w=0;float a=0;for(int i=0;i<k;i++){double tb=o[i].t+sh+.01;int M=scaleMask(tb,S),C=chordMask(tb,S);int m=v==0?o[i].m:walk(o[0].m,v==1?deg(o[0].m,o[i].m,M0)+s:s-deg(o[0].m,o[i].m,M0),M);bool st=fabs(o[i].t-std::round(o[i].t))<.05;float ww=o[i].d*(st?2.f:1.f);w+=ww;a+=ww*(inM(m,C)?1.f:inM(m,M)?.35f:-.8f);}sc+=a/w-.04f*abs(s);if(sc>best){best=sc;bk=s;bv=v;}}
+  for(int i=0;i<k;i++){double tb=o[i].t+sh;int M=scaleMask(tb+.01,S),C=chordMask(tb+.01,S);int m=bv==0?o[i].m:walk(o[0].m,bv==1?deg(o[0].m,o[i].m,M0)+bk:bk-deg(o[0].m,o[i].m,M0),M);bool st=fabs(o[i].t-std::round(o[i].t))<.05;if(o[i].d>=.9f||(st&&o[i].d>=.45f))m=snap(m,C,i&&m<rp[nrp-1].m?-1:1);else if(!inM(m,M)&&(bv||o[i].d>.4f))m=snap(m,M);rp[nrp++]={tb,o[i].d,m,.45f+.3f*st+.12f*o[i].v};}
+  if(bv==0&&nrp>=5){ // l'eco cambia finale e scende (o sale) per gradi verso la risoluzione
+   int e=nrp-1,q=std::min(3,nrp/3);int C=chordMask(rp[e].t+.01,S);int dir=rp[e-q].m>=rp[e].m?1:-1;int r,ty;chordAt(rp[e].t+.01,S,r,ty);int tg=snap(rp[e].m,1<<r|1<<((r+7)%12),-dir);(void)C;rp[e].m=tg;for(int j=1;j<=q;j++)rp[e-j].m=walk(tg,dir*j,scaleMask(rp[e-j].t+.01,S));}
+  finishLine(S,true);planEnd=rp[nrp-1].t+rp[nrp-1].d;}
+ // improvvisazione a frasi: idea, ripetizione in progressione, idea nuova, chiusura e respiro
+ void improvise(double t,const Style&S,int bars){double B=(double)S.steps/S.spb;double b0=std::ceil((t+.05)/B-1e-6)*B;nrp=0;static const int R4[6][9]={{3,1,2,2,4,-4},{4,2,2,6,-2},{2,2,2,2,4,-4},{6,2,4,4},{-2,2,2,2,4,-4},{2,1,1,4,2,2,-4}},R3[4][9]={{2,1,2,1,3,-3},{3,2,1,3,-3},{-2,1,2,1,2,1,3},{2,1,3,2,1,-3}},R7[4][9]={{2,2,2,2,2,2,2},{4,4,4,-2},{2,2,4,2,2,2},{4,2,2,4,2}},RH[4][9]={{2,2,2,2,2,2,4},{4,2,2,4,-4},{2,1,1,2,2,4,-4},{2,2,4,2,2,4}};
+  auto pick=[&](){return S.steps==14?R7[rng.i(4)]:S.spb==3?R3[rng.i(4)]:S.scale==2?RH[rng.i(4)]:R4[rng.i(6)];};const int*ra=pick(),*rb=pick();int con[2][9];for(auto&q:con){int d=rng.u()<.5f?1:-1;for(int i=0;i<9;i++){q[i]=i==4?-2*d:rng.u()<.72f?d:rng.u()<.5f?-d:2*d;if(i==3)d=-d;}}
+  int cur=snap(60+key%12,chordMask(b0+.01,S));int idea0=cur;for(int b=0;b<bars;b++){bool last=b==bars-1;const int*r=(b%4)<2?ra:rb;const int*q=con[(b%4)<2?0:1];double p=b0+b*B;int s=0,j=0;if(b%4==1)cur=walk(idea0,rng.u()<.5f?2:-2,scaleMask(p+.01,S));
+   if(last&&bars>1){int C=chordMask(p+.01,S);rp[nrp++]={p,(float)std::min(B-1,2.5),snap(cur,C,-1),.7f};break;}
+   while(s<S.steps&&j<9&&r[j]!=0){int len=abs(r[j]);if(r[j]>0){double tn=p+(double)s/S.spb;int M=scaleMask(tn+.01,S),C=chordMask(tn+.01,S);bool st=s%S.spb==0;cur=walk(cur,j?q[j]:0,M);if(st&&len>=S.spb/2)cur=snap(cur,C,q[j]);while(cur>idea0+9)cur=walk(cur,-3,M);while(cur<idea0-9)cur=walk(cur,3,M);rp[nrp++]={tn,(float)len/S.spb,cur,.45f+.3f*st+.15f*rng.u()};}s+=len;j++;}}
+  finishLine(S,true);planEnd=b0+bars*B;}
+ void soloist(double t,bool newStep,int s,const Style&S){int mode=(int)(P_[pSoloMode]+.5f);
+  if(mode==0){if(solo.held)solo.off();replying=false;nun=0;return;}
   if(solo.held&&t>=noteEnd)solo.off();
-  if(mode==1){if(replying){if(userOn&&rpI>1&&sil<.01f&&t>rpT0+.5){replying=false;solo.off();return;}
-    if(rpI<nrp&&t>=rpT0+rp[rpI].t){soloNote(rp[rpI].deg,.5f+.5f*rng.u(),rpT0+rp[rpI].t+rp[rpI].d);rpI++;}else if(rpI>=nrp&&!solo.held)replying=false;}
-   else if(sil>.7f&&nph>0)makeReply(t);}
-  else if(newStep){if(gapS>0){gapS--;return;}int g=S.spb==3?1:2;bool strong=s%S.spb==0;if(s%g!=0&&rng.u()>.22f)return;if(rng.u()<(strong?.12f:.3f))return;
-   if(rng.u()<.18f)dir=-dir;if(mel>17)dir=-1;if(mel<5)dir=1;mel+=dir*(rng.u()<.75f?1:2);if(strong)for(int k=0;k<3&&!chordTone(degToMidi(mel));k++)mel+=dir;
-   float L=(strong&&rng.u()<.35f?6:rng.u()<.3f?3:g)/(float)S.spb;soloNote(mel,rng.u(),t+L*.95f);if(rng.u()<.07f)gapS=S.steps/2+rng.i(S.steps/2);}
+  if(replying){if(mode==1&&userOn&&rpI>1&&nun>=2&&t>rp[0].t+.75){replying=false;solo.off();return;}
+   while(rpI<nrp&&t>=rp[rpI].t){UN&e=rp[rpI];bool cont=rpI+1<nrp&&rp[rpI+1].t-(e.t+e.d)<.06;bool leg=solo.held&&rpI>0&&rp[rpI-1].m!=e.m&&abs(rp[rpI-1].m-e.m)<=5&&solo.in!=TAMB&&(rp[rpI-1].d<.2f||e.v<.68f||rng.u()<.35f);float a=clampf(.42f+.6f*e.v,.3f,.95f);if(leg)solo.move(mtof(e.m),a);else{if(solo.held)solo.off();solo.on(mtof(e.m),a);}soloLong=e.d>=.8f;noteEnd=e.t+e.d*(cont?1.03f:.94f);rpI++;}
+   if(rpI>=nrp&&!solo.held)replying=false;}
+  else if(mode==1){if(sil>.6f&&nun>0)makeReply(t,S);}
+  else if(t>=planEnd-.2||planEnd>t+40)improvise(t,S,4);
  }
  void tone(){int a=(int)(P_[pAmp]+.5f);if(a!=curAmp){curAmp=a;net.load(a);ampFade=0;}cab.set((int)(P_[pCab]+.5f),P_[pMic]);float c[8]={(float)a,P_[pBass],P_[pMid],P_[pTreble],P_[pBright],P_[pTone],0,0};if(!memcmp(c,lastTone,sizeof c))return;memcpy(lastTone,c,sizeof c);
   static const float hpF[]={45,60,95,110};ampHp.hp(hpF[a],.7f,afs);static const float vl[]={8.5f,5,5,2.5f},vh[]={.5f,-1.5f,-5.5f,-5};vLo.ls(170,vl[a],afs);vHi.hs(2100,vh[a],afs);tLo.ls(140,(c[1]-.5f)*22,afs);tMid.pk(a==3?800:600,.75f,(c[2]-.5f)*20,afs);tHi.hs(2400,(c[3]-.5f)*20,afs);brt.hs(1800,c[4]>.5f?6:0,afs);ton.hs(1400,(c[5]-.5f)*20,afs);}
@@ -235,7 +268,7 @@ struct Engine{
   o=tHi.p(tMid.p(tLo.p(o*mk[a])));o=vHi.p(vLo.p(cab.p(o)))*.5f;ampFade+=.0008f*(1-ampFade);return o*ampFade;}
  float amp(float x){if(!half)return ampCore(x);x=dD2.p(dD.p(x));float o=0;if(++hc&1)o=2*ampCore(x);return dU2.p(dU.p(o));}
  float lastDb=1e9,lastLin=1;float dgain(float d){if(d!=lastDb){lastDb=d;lastLin=db(d);}return lastLin;}
- float onsetPend=0;
+ float onsetPend=0,trM=0;int onT=0;float noteE=0;
  void process(const float*iL,const float*iR,float*oL,float*oR,int n){
   tone();float in=db(P_[pInput]),out=db(P_[pOut]);int inst=(int)(P_[pInst]+.5f),hm=(int)(P_[pHarm]+.5f);main_.set(inst);harm_.set(hm?inst:0);solo.set((int)(P_[pSoloInst]+.5f));
   bool jam=P_[pJam]>.5f;int si=(int)(P_[pStyle]+.5f);const Style&S=ST[si];bool sync=P_[pSync]>.5f&&hostPlay;bpm=sync?hostBpm:P_[pBpm];if(!(bpm>20))bpm=110;
@@ -245,17 +278,21 @@ struct Engine{
   for(int i=0;i<n;i++){
    float a=iL[i],b=iR[i];if(!(fabsf(a)<50))a=0;if(!(fabsf(b)<50))b=0;eL+=.0005f*(a*a-eL);eR+=.0005f*(b*b-eR);float wR=eR>eL*.02f?1:0,wL=eL>eR*.02f?1:0;float x=(wL+wR>1?.5f*(a+b):wL*a+wR*b);x=hpIn.p(x*in);
    float ax=fabsf(x);maxI=std::max(maxI,ax);envF+=(ax>envF?.06f:.0009f*48000/fs)*(ax-envF);envS+=.0011f*(ax-envS);env+=(ax>env?.02f:.00035f*48000/fs)*(ax-env);
-   if(refr>0)refr--;if(envF>thr*1.4f&&envF>envS*2.6f&&refr==0){refr=(int)(fs*.075f);onsetPend=1;}
+   if(refr>0)refr--;if(onT>0)onT--;if(envF>thr*1.4f&&envF>envS*2.6f&&refr==0){refr=(int)(fs*.075f);onsetPend=1;onT=(int)(fs*.034f);}
    // inseguimento
    if(tr.push(x,env,thr)){peak=std::max(peak*.9992f,std::max(env,.02f));float rel=clampf(env/peak,0,1);
-    if(tr.voiced){unv=0;float lev=powf(rel,1-.85f*sus)*(.35f+.65f*powf(clampf(peak*4,0,1),.3f));float A=clampf(lev,0,1)*.9f;float f=tr.freq;float hf=0;
+    bool same=onsetPend>0&&onT>0&&main_.held&&fabsf(ftom(std::max(tr.freq,20.f))-trM)<.75f;
+    if(tr.voiced&&same){unv=0;sil=0;}
+    else if(tr.voiced&&onsetPend<=0&&fabsf(ftom(std::max(tr.freq,20.f))-trM)>1.35f&&env<(fabsf(ftom(std::max(tr.freq,20.f))-trM)>4?.55f:.28f)*noteE){ // corde a vuoto che risuonano: si ignorano
+      unv=0;if(main_.held)main_.off();if(harm_.held)harm_.off();closeUser(pos);sil+=float(tr.dec*56*bps);P_[oNote]=0;}
+    else if(tr.voiced){unv=0;if(onsetPend>0)noteE=env;noteE=std::max(noteE*.9985f,env);float lev=powf(rel,1-.85f*sus)*(.35f+.65f*powf(clampf(peak*4,0,1),.3f));float A=clampf(lev,0,1)*.9f;float f=tr.freq;float hf=0;
       if(hm){float m=ftom(f);if(hm==1)hf=f*.5f;else if(hm==2)hf=f*2;else if(hm==4)hf=f*1.498f;else{int mi=(int)lroundf(m);int d=midiToDeg(mi);int s7[7];int nn=scaleOf(s7);int tn=degToMidi(d+(nn==7?2:1));hf=mtof(m+(tn-degToMidi(d)));}}
-      if(onsetPend>0){main_.on(f,A);if(hm)harm_.on(hf,A*.75f);}else{main_.move(f,A);if(hm)harm_.move(hf,A*.75f);}
-      float mm=ftom(f);int mi=(int)lroundf(mm);if((onsetPend>0||(mi!=lastU&&fabsf(mm-mi)<.3f))){userNote(mm,absB);lastU=mi;}
+      if(onsetPend>0){TB_TRACE(ftom(f));trM=ftom(f);main_.on(f,A);if(hm)harm_.on(hf,A*.75f);}else{if(!main_.held||fabsf(ftom(f)-trM)>1.35f){TB_TRACE(ftom(f));trM=ftom(f);}main_.move(f,A);if(hm)harm_.move(hf,A*.75f);}
+      float mm=ftom(f);int mi=(int)lroundf(mm);if((onsetPend>0||(mi!=lastU&&fabsf(mm-mi)<.3f))){userNote(mm,pos,clampf(rel,0,1));lastU=mi;}
       onsetPend=0;userOn=true;sil=0;P_[oNote]=mm;}
-    else{if(env<thr){if(main_.held)main_.off();if(harm_.held)harm_.off();if(userOn&&nph>0&&ph[nph-1].d<=0)ph[nph-1].d=float(absB-uStart-ph[nph-1].t);userOn=false;P_[oNote]=0;lastU=-99;}
+    else{if(env<thr){if(main_.held)main_.off();if(harm_.held)harm_.off();closeUser(pos);userOn=false;P_[oNote]=0;lastU=-99;}
      else if(++unv>18){if(main_.held)main_.off();if(harm_.held)harm_.off();sil=0;}}
-    if(env<thr*1.3f||(nph>0&&env<peak*.05f)){sil+=float(tr.dec*56*bps);if(nph>0&&ph[nph-1].d<=0)ph[nph-1].d=float(absB-uStart-ph[nph-1].t);}
+    if(env<thr*1.3f||(nun>0&&env<peak*.09f)){sil+=float(tr.dec*56*bps);closeUser(pos);}
    }
    if(tr.dsNew&&jam&&P_[pKey]<.5f){float e=tr.dsOut;for(int k=0;k<48;k++){float r=zr[k]*cr[k]-zi[k]*ci[k]+e;zi[k]=zr[k]*ci[k]+zi[k]*cr[k];zr[k]=r;}
      if((ctl&255)<tr.dec&&env>thr)for(int k=0;k<48;k++){float en=sqrtf(zr[k]*zr[k]+zi[k]*zi[k]);float&c=chroma[(40+k)%12];c+=.004f*en;}if((ctl&255)<tr.dec)for(auto&c:chroma)c*=.9993f;}
@@ -287,9 +324,10 @@ struct Engine{
     if(chOff>0){chOff-=1/fs;if(chOff<=0)chordOff();}
     if(jam)soloist(pos,ns,st,S);else if(solo.held)solo.off();
     float bl=0,br=0;dr.tick(bl,br);float dv=P_[pDrums]*.66f;bl*=dv;br*=dv;float bs=0,b2=0;ba.tick(bs,b2);bs=(bs+b2)*.5f*P_[pBassVol]*1.45f;float cl=0,cr=0;cs.tick(cl,cr);if(S.chInst==ORGA){float o=0;for(auto&c:cho)o+=c.tick(.25f,.4f);cl+=o;cr+=o*.7f;}float cv=P_[pChords]*chLv[S.chInst&15];cl*=cv;cr*=cv;
-    float so=solo.tick(.5f,.5f)*P_[pSoloVol]*1.0f;soloAct+=.0005f*((solo.held?1.f:0.f)-soloAct);
-    l+=(bl+bs+cl+so*.6f)*jamG;r+=(br+bs+cr+so*1.f)*jamG;rl+=(bl*.07f+cl*.12f+so*.22f)*jamG;rr+=(br*.07f+cr*.12f+so*.28f)*jamG;
-   }else{lastStep=-1;pos=sync?hostBeat:0;P_[oStep]=-1;soloAct=0;replying=false;}
+    float so=solo.tick(solo.in==TAMB?(soloLong?.45f:.1f):.5f,.5f)*P_[pSoloVol]*1.0f;soloAct+=.0005f*((solo.held?1.f:0.f)-soloAct);
+    float ml=bl+bs+cl+so*.68f,mr=br+bs+cr+so*.95f,rmL=0,rmR=0;room.tick(bl*.22f+cl*.16f+so*.10f,br*.22f+cr*.16f+so*.12f,.16f,rmL,rmR);ml+=rmL;mr+=rmR;float pk2=std::max(fabsf(ml),fabsf(mr));bcE+=(pk2>bcE?.004f:.00012f)*(pk2-bcE);float gc=bcE>.16f?powf(bcE/.16f,-.38f):1;ml*=gc*1.12f;mr*=gc*1.12f;
+    l+=ml*jamG;r+=mr*jamG;rl+=(cl*.08f+so*.24f)*jamG;rr+=(cr*.08f+so*.28f)*jamG;
+   }else{lastStep=-1;pos=sync?hostBeat:0;P_[oStep]=-1;soloAct=0;replying=false;nun=0;planEnd=0;if(solo.held)solo.off();if((ctl&1023)==0)for(auto&c:chroma)c*=.9f;}
    float wl=0,wr=0;float sh=sm[7].p(P_[pShim]*(P_[pRevOn]));float fb2=shz*sh*.85f;rvb.tick(rl+fb2,rr+fb2,P_[pSize],wl,wr);if(sh>.001f)shz=tanhf(oct.tick(.5f*(wl+wr)));else shz=0;l+=wl*.8f;r+=wr*.8f;
    float og=sm[5].p(out);l*=og;r*=og;auto lim=[](float q){float z=fabsf(q);if(z<.7f)return q;float y=.7f+.28f*tanhf((z-.7f)/.28f);return q<0?-y:y;};
    oL[i]=lim(l);oR[i]=lim(r);ctl++;

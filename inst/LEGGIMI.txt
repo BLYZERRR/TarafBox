@@ -1,4 +1,4 @@
-TARAFBOX 2.0
+TARAFBOX 2.1
 
 PARTIRE
 1. Metti TarafBox come effetto sulla traccia della chitarra (in FL Studio: uno slot del Mixer).
