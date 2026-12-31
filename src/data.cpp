@@ -13,10 +13,7 @@
  #define ENDS ".text\n"
 #endif
 #define INC(n,f) __asm__(SEC ".globl " US #n "\n.balign 16\n" US #n ":\n.incbin \"" SRC_DIR "/" f "\"\n.byte 0\n" ENDS);
-INC(tb_bank,"bank.bin") INC(tb_amps,"amps.bin")
+INC(tb_amps,"amps.bin")
 #ifdef TB_GFX
 INC(tb_gfx,"gfx.bin")
 #endif
-#define STB_VORBIS_NO_STDIO
-#define STB_VORBIS_NO_PUSHDATA_API
-#include "stb_vorbis.c"

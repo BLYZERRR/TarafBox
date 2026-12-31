@@ -1,9 +1,9 @@
 import bpy,sys,math,random
 from mathutils import Vector
-arg=sys.argv[1];hero=arg.startswith('hero');which='ampli' if hero else arg;SP=int(sys.argv[2]) if len(sys.argv)>2 else 48;Q=float(sys.argv[3]) if len(sys.argv)>3 else 2
+arg=sys.argv[1];VAR=int(arg[5:]) if arg.startswith('ampli') and arg[5:].isdigit() else 1;hero=arg.startswith('hero');which='ampli' if hero or arg.startswith('ampli') else arg;SP=int(sys.argv[2]) if len(sys.argv)>2 else 48;Q=float(sys.argv[3]) if len(sys.argv)>3 else 2
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 W,H={'top':(1200,170)}.get(which,(1200,590))
-SPR=dict(knobA=(110,110),knobB=(84,84),foot=(90,90),foot1=(90,90),tog0=(60,90),tog1=(60,90),btn=(240,120),btn1=(240,120),round0=(180,180),round1=(180,180))
+SPR=dict(knobA=(110,110),knobB=(84,84),foot=(90,90),foot1=(90,90),tog0=(60,90),tog1=(60,90),btn=(240,120),btn1=(240,120),round0=(180,180),round1=(180,180),mic=(300,230))
 if which in SPR:W,H=SPR[which]
 if which.startswith('sel'):W,H=110,110
 px=lambda x,y:((x-W/2)/100,(H/2-y)/100)
@@ -87,7 +87,7 @@ random.seed(4)
 sprite=which in SPR or which.startswith('sel')
 if which=='ampli':
     box(-50,-50,1250,640,-3.2,.1,mat('wall',(.035,.028,.024),.8)[0],0)
-    w=wood('w');fr=box(28,22,1172,572,-1.6,2.0,w,.14,8);cut(fr,74,64,1126,540,.12)
+    w=wood('w') if VAR==1 else leather('w',{0:(.60,.50,.33),2:(.012,.040,.075),3:(.013,.012,.012),4:(.17,.010,.016)}[VAR]);fr=box(28,22,1172,572,-1.6,2.0,w,.14,8);cut(fr,74,64,1126,540,.12)
     box(60,50,1140,340,-1.55,.05,mat('back',(.022,.014,.010),.7)[0],0)
     box(74,300,1126,345,-1.5,.35,steel,.03) # telaio
     glass=mat('glass',(1,1,1),.02,0,Transmission_Weight=1.,IOR=1.3,Coat_Weight=.6,Coat_Roughness=.05)[0];fil=emi('fil',(1,.30,.045),55);gett=mat('gett',(.5,.5,.52),.12,1)[0];plate=mat('plate',(.055,.055,.06),.42,.8)[0];base=mat('base',(.02,.015,.012),.4)[0]
@@ -122,7 +122,7 @@ if which=='ampli':
     for i in range(15):
         x=92+i*72.6;bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.016,depth=2.9,location=(px(x,205)[0],px(x,205)[1],.02),rotation=(math.pi/2,0,0));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(brushed('bar',(.55,.42,.25),.22,1) if i==0 else bpy.data.materials['bar'])
     box(78,62,1122,72,-.1,.2,brushed('brs',(.62,.45,.24),.24),.03);box(78,330,1122,341,-.1,.2,bpy.data.materials['brs'],.03)
-    p=box(74,342,1126,540,-.35,.42,brushed('pan',(.72,.58,.38),.30),.03)
+    p=box(74,342,1126,540,-.35,.42,brushed('pan',{0:(.030,.028,.027),1:(.72,.58,.38),2:(.62,.65,.68),3:(.035,.032,.030),4:(.74,.66,.50)}[VAR],.32),.03)
     for x in(92,1108):
         for y in(360,522):screw(x,y,.07)
     box(488,158,712,226,.0,.10,brushed('bdg',(.62,.45,.24),.24),.04);box(494,164,706,220,.06,.06,black('bdk',.18,.006),.03);text('TarafBox',600,193,.12,.40,logo(),GF+'ofl/archivoblack/ArchivoBlack-Regular.ttf',.05)
@@ -141,6 +141,21 @@ elif which=='pedali':
             a=px(cx+s*92,150);bpy.ops.mesh.primitive_cylinder_add(radius=.13,depth=.22,location=(a[0],a[1],-.18),rotation=(0,math.pi/2,0));bpy.context.object.data.materials.append(chrome)
         cyl(cx,362,9,.04,.03,chrome,.01)
     light(-3,6,7,7,1.6,430,(1,.96,.9),(0,-1,0));light(6,1,7,1.6,5,130,(.8,.88,1));light(-6,-2,5,1.5,4,60,(1,.75,.5))
+elif which=='cassa':
+    box(-50,-50,1250,640,-3.2,.1,mat('wall',(.03,.025,.022),.8)[0],0)
+    fr=box(28,16,1172,574,-1.6,2.0,leather('w',(.014,.013,.012)),.14,8);cut(fr,66,50,1134,372,.10);cut(fr,66,392,1134,546,.08)
+    m,t,b=mat('tela',(.20,.13,.07),.9);v=coord(t,(1,1,1));br=N(t,'ShaderNodeTexChecker',Scale=26.0);t.links.new(v,br.inputs['Vector']);wv=N(t,'ShaderNodeTexWave',Scale=13.0,Distortion=.4);t.links.new(v,wv.inputs['Vector']);c=ramp(t,br.outputs[1],[(0,(.055,.040,.026)),(1,(.30,.205,.11))]);t.links.new(c,b.inputs['Base Color']);bump(t,b,br.outputs[1],.6,.03)
+    box(50,40,1150,382,-.55,.06,m,0)
+    for cx in(330,870):
+        a,q=px(cx,211)
+        for rr,zz,hh in((150,-.49,.012),(118,-.488,.010),(46,-.486,.03)):
+            bpy.ops.mesh.primitive_torus_add(major_radius=rr/100,minor_radius=.045 if rr>50 else .09,location=(a,q,zz),major_segments=128);o=bpy.context.object;o.scale[2]=.35;bpy.ops.object.shade_smooth();o.data.materials.append(m)
+    bz=brushed('brs',(.62,.45,.24),.24);box(62,46,1138,54,-.2,.2,bz,.03);box(62,368,1138,376,-.2,.2,bz,.03)
+    box(50,386,1150,552,-.4,.4,brushed('pan',(.045,.045,.05),.38),.02)
+    for x in(82,1118):
+        for y in(408,530):screw(x,y,.0)
+    box(500,64,700,104,-.42,.12,bz,.03);box(505,69,695,99,-.32,.05,black('bdk',.18,.006),.02);text('TarafBox',600,85,-.25,.26,logo(),GF+'ofl/archivoblack/ArchivoBlack-Regular.ttf',.03)
+    light(-3,6,7,7,1.6,460,(1,.95,.88),(0,-1,0));light(6,1,7,1.6,5,130,(.8,.88,1));light(0,-7,6,10,3,200,(1,.88,.75))
 elif which in('strumenti','jam'):
     box(-50,-50,1250,640,-2.2,.1,mat('wall',(.03,.025,.022),.8)[0],0);fr=box(22,18,1178,574,-1.4,1.7,wood('w'),.14,8);cut(fr,58,46,1142,546,.12)
     box(50,40,1150,552,-.5,.35,brushed('pan',(.045,.045,.05),.38),.02);bz=brushed('brs',(.62,.45,.24),.24)
@@ -161,6 +176,12 @@ else:
     if which=='knobA':pointer_knob('A')
     elif which=='knobB':pointer_knob('B')
     elif which.startswith('sel'):pointer_knob('C',math.radians(-135+22.5*int(which[3:])))
+    elif which=='mic':
+        gb=mat('gb',(.03,.03,.033),.35,.6)[0];R=math.radians(-38)
+        def along(d,r0,r1,ln,m,z=.55):
+            bpy.ops.mesh.primitive_cone_add(vertices=64,radius1=r1,radius2=r0,depth=ln,location=(-.62+math.cos(R)*(d+ln/2),.42+math.sin(R)*(d+ln/2),z));o=bpy.context.object;o.rotation_euler=Vector((-math.cos(R),-math.sin(R),0)).to_track_quat('Z','Y').to_euler();q=o.modifiers.new('b','BEVEL');q.width=.02;q.segments=3;q.limit_method='ANGLE';bpy.ops.object.shade_smooth();o.data.materials.append(m);return o
+        ms,t,b=mat('msh',(.30,.30,.32),.35,1);ck=N(t,'ShaderNodeTexChecker',Scale=42.0);t.links.new(coord(t,(1,1,1)),ck.inputs['Vector']);bump(t,b,ck.outputs[1],1.0,.02)
+        along(0,.15,.165,.30,ms);along(.30,.18,.18,.05,chrome);along(.35,.165,.12,.62,gb);along(.97,.115,.105,.75,gb);along(1.72,.07,.07,.10,chrome)
     elif which.startswith('foot'):
         cyl(45,45,30,0,.08,chrome,.02,6);cyl(45,45,24,.06,.06,steel,.02);cyl(45,45,19,.1,.12 if which=='foot1' else .24,chrome,.07)
     elif which.startswith('tog'):

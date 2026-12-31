@@ -21,13 +21,13 @@ jobs:
           printf '#!/bin/sh\nkillall -9 AudioComponentRegistrar 2>/dev/null\nexit 0\n' > postinstall; mkdir -p script && mv postinstall script/ && chmod +x script/postinstall
           pkgbuild --analyze --root radice comp.plist
           i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist 2>/dev/null; do i=$((i+1)); done
-          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.tarafbox.plugin --version 2.1.0 --install-location / TarafBox-Mac.pkg
+          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.tarafbox.plugin --version 3.0.0 --install-location / TarafBox-Mac.pkg
       - name: Controllo Audio Unit per Logic
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components && cp -R build/bin/TarafBox.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar || true
           sleep 3
-          auval -v aufx TfBx Trfb
+          auval -v aufx TfB3 Trfb
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: TarafBox-Mac, path: TarafBox-Mac.pkg}

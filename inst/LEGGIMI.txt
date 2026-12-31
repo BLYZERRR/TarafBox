@@ -1,26 +1,19 @@
-TARAFBOX 2.1
+TARAFBOX 3.0 - ampli, pedali e casse per chitarra
 
 PARTIRE
 1. Metti TarafBox come effetto sulla traccia della chitarra (in FL Studio: uno slot del Mixer).
-2. Suona forte e regola INGRESSO finche' la barra LIV sul display arriva a circa tre quarti.
-3. Clic sul display arancione per scegliere un preset.
+2. Suona forte e regola INGRESSO finche' la barra LIV arriva a circa tre quarti.
+3. Clic sul display arancione: scegli fra 40 preset.
 
-IL DISPLAY mostra preset, accordatore, livello e il valore della manopola che stai muovendo.
+PEDALI   compressore, boost, overdrive (Verde, Blu, Oro), modulazione, delay, riverbero. Il pulsante in basso accende il pedale.
+AMPLI    Limpido (pulito), Ambra (boutique caldo), Cristallo (britannico), Velluto (lead rotondo), Rubino (lead saturo).
+CASSA    trascina il microfono sul cono: al centro e' brillante, verso il bordo e' piu' scuro.
+ACCORDA  accordatore a tutto schermo. Finche' e' aperto l'uscita e' muta.
 
 COMANDI
-- Manopole: trascina su o giu'. Shift = regolazione fine. Doppio clic = valore di partenza. Va bene anche la rotella.
-- Selettori a freccia: un clic passa alla posizione successiva. TONALITA' si trascina.
-- La finestra si ridimensiona dall'angolo, se la DAW lo permette.
+- Manopole: trascina su o giu'. Shift = fine. Doppio clic = valore di partenza. Va bene anche la rotella.
+- Selettori: un clic passa alla posizione successiva; quelli degli ampli e della modulazione si trascinano.
 
-STRUMENTI
-- Seguono UNA nota alla volta. Se fai un accordo torna la chitarra.
-- Suona pulito, meglio con il pickup al manico.
-- ESPRESSIONE cambia dinamica e grinta. Sul tambal fa partire il tremolo dei martelletti.
-
-JAM
-- RISPONDE: suona una frase, fermati, e il solista risponde partendo dalle tue note.
-- IMPROVVISA: il solista suona da solo sopra la band.
-- TONALITA' Auto la ricava da quello che suoni. Se sbaglia, sceglila a mano.
-- Levetta su DAW: la band segue tempo e battuta del progetto quando e' in play.
-
-LATENZA: driver ASIO e buffer 64 o 128 campioni.
+CONSIGLI
+- Prova il GAIN prima dei pedali: gli ampli rispondono al tocco e al volume della chitarra.
+- Driver ASIO e buffer 64 o 128 campioni.
