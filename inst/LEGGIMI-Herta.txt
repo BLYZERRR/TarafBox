@@ -1,0 +1,31 @@
+﻿HERTA 4.0
+Herta (chitarra)   Herta Voce   Herta Tasti (pianoforti, archi, lead, bassi, 808)   Herta Batteria (mix)   Herta Jam (la band)
+
+PRIMA COSA: IL VOLUME
+1. Metti Herta sulla traccia della chitarra (in FL Studio: uno slot del Mixer).
+2. Premi CALIBRA e suona forte per 6 secondi: l'ingresso si regola da solo.
+3. Se sul display appare FORTE, il segnale e' troppo alto: abbassa INGRESSO.
+
+ENTRI DA UNA PEDALIERA (per esempio una NUX)?
+- Se la pedaliera fa gia' il suono di ampli e cassa, premi IN: CHITARRA finche' diventa IN: PEDALIERA. Herta salta ampli, cassa
+  e overdrive e lascia compressore, modulazione, delay e riverbero. Due ampli in fila suonano impastati.
+- Se vuoi gli ampli di Herta, spegni ampli e cassa nella pedaliera e lascia IN: CHITARRA.
+
+AMPLI    Limpido, Perla, Campana (puliti), Ambra, Cristallo, Fumo (al limite), Velluto, Rubino, Tuono, Acciaio (saturi).
+CASSA    sei casse. Trascina il microfono: al centro brillante, al bordo scuro. CARICA LA TUA IR apre qualsiasi file .wav.
+DISPLAY  un clic apre i 60 preset.
+
+HERTA VOCE
+- Scegli nota e scala della canzone con i due selettori di INTONAZIONE.
+- CORREZIONE e VELOCITA' al massimo = effetto autotune; a meta' = correzione naturale.
+- Ritardo: 10 millisecondi, che la DAW compensa da sola quando riascolti.
+
+HERTA JAM (mettilo in uno slot della traccia della chitarra, DOPO Herta)
+1. Scegli nota e scala, oppure accendi ASCOLTA LA CHITARRA e suona qualche secondo: trova la tonalita' da solo.
+2. Premi Play in FL Studio: batteria, basso e tastiere partono a tempo col progetto. SUONA ANCHE DA FERMO = parte senza Play.
+3. TI SEGUE: suoni piano, la band si abbassa; suoni forte, passa al ritornello. Spegni gli strumenti che non ti servono.
+
+HERTA TASTI e' uno strumento: in FL Studio aggiungilo al Channel Rack. Tutti gli altri sono effetti: vanno nel Mixer.
+HERTA BATTERIA va sulla traccia dove passa tutta la batteria.
+
+COMANDI  Trascina le manopole su e giu'. Shift = fine. Doppio clic = valore iniziale. Rotella = passo.

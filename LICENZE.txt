@@ -1,9 +1,16 @@
-TarafBox 3.0 e' distribuito con licenza GNU GPL v3 (https://www.gnu.org/licenses/gpl-3.0.html), perche' usa catture di ampli
-rilasciate con quella licenza. Se lo ridistribuisci, devi fornire anche i sorgenti: https://github.com/BLYZERRR/TarafBox
+Questo programma e' distribuito con licenza GNU GPL v3 (https://www.gnu.org/licenses/gpl-3.0.html), perche' usa catture di ampli
+rilasciate con quella licenza. Chi lo ridistribuisce deve fornire anche i sorgenti: https://github.com/BLYZERRR/TarafBox
 
-AMPLI E OVERDRIVE: catture neurali da GuitarML ToneLibrary (GPL-3.0), https://github.com/GuitarML/ToneLibrary
-CASSA: risposta ricavata dalle registrazioni di Guitar-TECHS (CC BY 4.0), https://zenodo.org/records/14963133, elaborata
+AMPLI: catture neurali della comunita' Neural Amp Modeler, raccolta pelennor2170/NAM_models (GPL-3.0)
+  https://github.com/pelennor2170/NAM_models   autori delle catture usate: Tim R, Phillipe P, Sascha S, Roman A
+AMPLI "VELLUTO" E OVERDRIVE: GuitarML ToneLibrary (GPL-3.0), https://github.com/GuitarML/ToneLibrary
+CASSE: risposte ricavate dalle registrazioni Guitar-TECHS (CC BY 4.0, https://zenodo.org/records/14963133, elaborate) e dalle
+  coppie di catture con e senza cassa di Phillipe P (GPL-3.0)
+CAMPIONI DI JAM (CC0): Karoryfer Samples (Black And Blue Basses, Big Rusty Drums), Virtuosity Drums, Versilian Studios VCSL (Steinway B)
+RHODES DI JAM (CC BY): jRhodes3d di J. Learman. I campioni sono stati tagliati, livellati ed equalizzati
+DECODIFICA OGG: stb_vorbis di Sean Barrett (pubblico dominio)
+FORMATO NAM: Neural Amp Modeler, Steven Atkinson (MIT); il lettore in questo programma e' stato scritto da zero
 FRAMEWORK: DISTRHO Plugin Framework, (c) Filipe Coelho e altri, ISC, https://github.com/DISTRHO/DPF
-FONT: Archivo Black, Fira Sans, VT323, Jersey 10 (SIL OFL 1.1)
+FONT: Archivo Black, Fira Sans, VT323, Jersey 10, Lobster, Playfair Display SC (SIL OFL 1.1)
 
-I nomi di preset, ampli e pedali sono di fantasia. Nessun legame con artisti o marchi.
+I nomi di preset, ampli e pedali sono di fantasia. Nessun legame con i marchi degli apparecchi catturati.

@@ -1,8 +1,10 @@
-name: TarafBox per Mac
+name: Herta per Mac
 on: [push, workflow_dispatch]
 jobs:
   mac:
     runs-on: macos-latest
+    env:
+      LISTA: "Herta HertaVoce HertaTasti HertaBatteria HertaJam"
     steps:
       - uses: actions/checkout@v4
       - name: Framework
@@ -13,21 +15,21 @@ jobs:
           cmake --build build --parallel
       - name: Installer
         run: |
-          for f in build/bin/TarafBox.vst3 build/bin/TarafBox.clap build/bin/TarafBox.component; do codesign --force --deep -s - "$f"; done
           mkdir -p radice/Library/Audio/Plug-Ins/{VST3,CLAP,Components}
-          cp -R build/bin/TarafBox.vst3 radice/Library/Audio/Plug-Ins/VST3/
-          cp -R build/bin/TarafBox.clap radice/Library/Audio/Plug-Ins/CLAP/
-          cp -R build/bin/TarafBox.component radice/Library/Audio/Plug-Ins/Components/
-          printf '#!/bin/sh\nkillall -9 AudioComponentRegistrar 2>/dev/null\nexit 0\n' > postinstall; mkdir -p script && mv postinstall script/ && chmod +x script/postinstall
+          for p in $LISTA; do
+            n=$(echo "$p" | sed 's/^Herta\(.\)/Herta \1/')
+            for c in vst3:VST3 clap:CLAP component:Components; do e=${c%%:*}; d="radice/Library/Audio/Plug-Ins/${c##*:}/$n.$e"; cp -R "build/bin/$p.$e" "$d"; codesign --force --deep -s - "$d"; done
+          done
+          mkdir -p script && printf '#!/bin/sh\nkillall -9 AudioComponentRegistrar 2>/dev/null\nexit 0\n' > script/postinstall && chmod +x script/postinstall
           pkgbuild --analyze --root radice comp.plist
           i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist 2>/dev/null; do i=$((i+1)); done
-          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.tarafbox.plugin --version 3.0.0 --install-location / TarafBox-Mac.pkg
+          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.herta.plugins --version 4.0.0 --install-location / Herta-Mac.pkg
+          lipo -archs radice/Library/Audio/Plug-Ins/VST3/Herta.vst3/Contents/MacOS/*
+      - uses: actions/upload-artifact@v4
+        with: {name: Herta-Mac, path: Herta-Mac.pkg}
       - name: Controllo Audio Unit per Logic
         run: |
-          mkdir -p ~/Library/Audio/Plug-Ins/Components && cp -R build/bin/TarafBox.component ~/Library/Audio/Plug-Ins/Components/
+          sudo installer -pkg Herta-Mac.pkg -target /
           killall -9 AudioComponentRegistrar || true
-          sleep 3
-          auval -v aufx TfB3 Trfb
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: TarafBox-Mac, path: TarafBox-Mac.pkg}
+          sleep 5
+          for u in "aufx HrtG" "aufx HrtV" "aumu HrtT" "aufx HrtB" "aufx HrtJ"; do echo "== $u"; auval -v $u Hrta | tail -4; auval -v $u Hrta > /dev/null || exit 1; done
