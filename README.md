@@ -1,24 +1,26 @@
-![TarafBox](foto/copertina.jpg)
+![Herta](foto/copertina.jpg)
 
-# TarafBox 3.0
+# Herta 4.0
 
-Ampli, pedali e casse per chitarra. Gratuito, per Windows e Mac.
+Cinque plugin gratuiti per Windows e Mac.
+
+| Plugin | A cosa serve |
+| --- | --- |
+| **Herta** | Ampli, pedali e casse per chitarra: 10 ampli, 6 casse, caricatore di IR, 60 preset |
+| **Herta Voce** | Canale completo per la voce: intonazione, pulizia, tono, compressore, doppie voci, spazio |
+| **Herta Tasti** | Strumento: pianoforti, archi, lead, bassi digitali e 808 |
+| **Herta Batteria** | Mix completo per batteria |
+| **Herta Jam** | Batteria, basso e tastiere a tempo col progetto, nella tonalità che suoni |
 
 **[Scarica l'ultima versione](https://github.com/BLYZERRR/TarafBox/releases/latest)**
-
-- Cinque ampli: Limpido, Ambra, Cristallo, Velluto, Rubino
-- Sei pedali: compressore, boost, overdrive, modulazione, delay, riverbero
-- Cassa con microfono da trascinare
-- 40 preset e accordatore a tutto schermo
-- VST3 e CLAP per Windows; Audio Unit, VST3 e CLAP per Mac (Apple Silicon e Intel)
 
 ![Interfaccia](foto/interfaccia.jpg)
 
 ## Installazione
 
-**Windows:** apri `TarafBox-Installer.exe`. Il file non è firmato: se compare l'avviso, scegli "Ulteriori informazioni" e poi "Esegui comunque". In FL Studio: Options > Manage plugins > Find installed plugins.
+**Windows:** apri `Herta-Installer.exe`. Il file non è firmato: se compare l'avviso, scegli "Ulteriori informazioni" e poi "Esegui comunque". In FL Studio: Options > Manage plugins > Find installed plugins.
 
-**Mac:** apri `TarafBox-Mac.pkg`. Se il Mac lo blocca: Impostazioni di Sistema > Privacy e sicurezza > Apri comunque.
+**Mac:** apri `Herta-Mac.pkg`. Se il Mac lo blocca: Impostazioni di Sistema > Privacy e sicurezza > Apri comunque.
 
 ## Compilare dai sorgenti
 
