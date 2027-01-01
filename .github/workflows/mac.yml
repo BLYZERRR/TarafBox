@@ -23,7 +23,7 @@ jobs:
           mkdir -p script && printf '#!/bin/sh\nkillall -9 AudioComponentRegistrar 2>/dev/null\nexit 0\n' > script/postinstall && chmod +x script/postinstall
           pkgbuild --analyze --root radice comp.plist
           i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist 2>/dev/null; do i=$((i+1)); done
-          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.herta.plugins --version 4.0.0 --install-location / Herta-Mac.pkg
+          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.herta.plugins --version 4.1.0 --install-location / Herta-Mac.pkg
           lipo -archs radice/Library/Audio/Plug-Ins/VST3/Herta.vst3/Contents/MacOS/*
       - uses: actions/upload-artifact@v4
         with: {name: Herta-Mac, path: Herta-Mac.pkg}

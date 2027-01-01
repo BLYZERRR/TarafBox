@@ -2,10 +2,10 @@ import bpy,sys,math,random
 from mathutils import Vector
 import os
 PROD=os.environ.get('PROD','herta');GIR=PROD=='girasole';BR='FIORE' if GIR else 'Herta'
-arg=sys.argv[1];VAR=int(arg[5:]) if arg.startswith('ampli') and arg[5:].isdigit() else 1;hero=arg.startswith('hero');which='ampli' if hero or arg.startswith('ampli') else arg;SP=int(sys.argv[2]) if len(sys.argv)>2 else 48;Q=float(sys.argv[3]) if len(sys.argv)>3 else 2
+arg=sys.argv[1];VAR=int(arg[5:]) if arg.startswith('ampli') and arg[5:].isdigit() else int(arg[6:]) if arg.startswith('stanza') and arg[6:].isdigit() else 1;hero=arg.startswith('hero');which='ampli' if hero or arg.startswith('ampli') else 'stanza' if arg.startswith('stanza') and arg not in('stanzac','stanzar','stanzap','stanzac1','stanzac4','stanzacb','stanzacm','stanzaca') else arg;SP=int(sys.argv[2]) if len(sys.argv)>2 else 48;Q=float(sys.argv[3]) if len(sys.argv)>3 else 2
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
-W,H={'top':(1200,170),'icona':(256,256),'lato':(164,314)}.get(which,(1200,590))
-SPR=dict(knobA=(110,110),knobB=(84,84),foot=(90,90),foot1=(90,90),tog0=(60,90),tog1=(60,90),btn=(240,120),btn1=(240,120),round0=(180,180),round1=(180,180),mic=(300,230))
+W,H={'top':(1200,170),'icona':(256,256),'lato':(164,314),'stanza':(1200,600),'stanzac':(1200,600),'stanzar':(1200,600),**{'stanzac'+k:(1200,600) for k in '14bma'},'stanzap':(1200,600)}.get(which,(1200,590))
+SPR=dict(knobA=(110,110),knobB=(84,84),foot=(90,90),foot1=(90,90),tog0=(60,90),tog1=(60,90),btn=(240,120),btn1=(240,120),round0=(180,180),round1=(180,180),mic=(300,230),mic1=(300,230),mic2=(300,230),mic3=(300,230))
 if which in SPR:W,H=SPR[which]
 if which.startswith('sel'):W,H=110,110
 px=lambda x,y:((x-W/2)/100,(H/2-y)/100)
@@ -112,8 +112,8 @@ def ivy(path,z,seed,dens=14,size=18):
     for k in range(int(len(pp)*6/dens)):
         i=min(len(pp)-1,int(k*dens/6));X,Y,a=pp[i];sd=1 if k%2 else -1;r=size*random.uniform(.7,1.25)/100;me=bpy.data.meshes.new('fg');vs=[(0.45*r,0,.055*r+.02)]+[(u*r,v*r,(-.10*abs(v)-.16*u*u)*r+.02) for u,v in S];n=len(S);me.from_pydata(vs,[],[(0,1+j,1+(j+1)%n) for j in range(n)]);o=bpy.data.objects.new('fg',me);sc.collection.objects.link(o);o.location=(*px(X,Y),z+.05);o.rotation_euler=(random.uniform(-.25,.25),random.uniform(-.35,-.05),a+sd*random.uniform(.6,1.4));me.materials.append(random.choice(ms));q=o.modifiers.new('s','SUBSURF');q.levels=q.render_levels=1;q=o.modifiers.new('t','SOLIDIFY');q.thickness=.008
         for p in me.polygons:p.use_smooth=True
-def razi():
-    m,t,b=mat('razi',(.90,.86,.76),.22,.15,Coat_Weight=1.,Coat_Roughness=.04);b.inputs['Emission Color'].default_value=(1,.90,.74,1);b.inputs['Emission Strength'].default_value=.55;return m
+def fiore():
+    m,t,b=mat('fiore',(.90,.86,.76),.22,.15,Coat_Weight=1.,Coat_Roughness=.04);b.inputs['Emission Color'].default_value=(1,.90,.74,1);b.inputs['Emission Strength'].default_value=.55;return m
 def sunflower(x,y,R,z,tilt=(0,0,0)):
     """girasole originale: due corone di petali e disco a fillotassi"""
     random.seed(7);root=bpy.data.objects.new('sf',None);sc.collection.objects.link(root);a,b=px(x,y);root.location=(a,b,z);root.rotation_euler=tilt;R=R/100
@@ -220,6 +220,119 @@ elif which in('icona','lato'):
         else:sunflower(W/2,H/2,92,-.5)
     else:enamel('Herta' if V else 'H',W/2-(0 if V else 4),H/2-(10 if V else 0),-.34,.80 if V else 2.1)
     light(-2,4,5,4,2.0,260,(1,.96,.90));light(3,1,4,1.5,3,70,(.82,.90,1));light(0,-4,4,5,1.2,60,(1,.88,.74))
+elif which.startswith('stanza'):
+    K=(SG if GIR else SK)[VAR if which=='stanza' else 0 if which=='stanzar' else (0 if GIR else 5)]
+    # muro e pavimento, lampadine sfocate
+    wallc=(.115,.070,.042) if GIR else (.040,.047,.056)
+    m,t,b=mat('muro',wallc,.85);no=N(t,'ShaderNodeTexNoise',Scale=1.3,Detail=8.0);t.links.new(coord(t,(1,1,1)),no.inputs['Vector']);c=ramp(t,no.outputs[0],[(.3,tuple(x*.65 for x in wallc)),(.7,tuple(x*1.25 for x in wallc))]);t.links.new(c,b.inputs['Base Color']);bump(t,b,no.outputs[0],.3,.05)
+    box(-900,-600,2100,1500,-11.2,.2,m,0)
+    random.seed(12)
+    def bulb(x,y,z,r,e):
+        q=mat('bulb%d'%e,(.02,.01,.005),.3)[0];q.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1,.36,.07,1);q.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=e
+        a,b_=px(x,y);f=(24-z)/24;bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=(a*f,b_*f,z),segments=16,ring_count=8);bpy.context.object.data.materials.append(q)
+    for x,y,z,r,e in((62,40,-9.5,.05,5),(238,22,-10,.035,3),(345,50,-9,.045,4),(498,18,-10,.03,3),(742,34,-9.5,.045,4),(905,16,-10,.03,3),(1010,48,-9,.05,5),(1160,26,-9.5,.04,3),(30,250,-10,.03,2),(1178,330,-10,.03,2)):bulb(x,y,z,r,e)
+    def testa(x0,y0,x1,y1,z0,m):
+        return box(x0,y0,x1,y1,z0,-z0+.35,m,.20,10)
+    nero=mat('nero',(.012,.011,.010),.8)[0];pm=mat('cord',K[4],.45)[0]
+    if which=='stanza':
+        fr=testa(84,78,1116,446,-3.2,tolex('w',K[0]));cut(fr,120,108,1080,278,.06);cut(fr,120,292,1080,420,.06)
+        pipe(118,106,1082,280,8,.30,3.0,pm);pipe(118,290,1082,422,8,.30,3.0,pm)
+        box(100,92,1100,290,-.62,.06,cloth('tela',K[1],K[2],K[3],4.2),0);box(110,284,1090,428,-.38,.38,brushed('pan',K[5],.30),.02)
+        for x in(134,1066):
+            for y in(304,408):screw(x,y,.0,5)
+        # maniglia di pelle
+        cu=bpy.data.curves.new('man','CURVE');cu.dimensions='3D';cu.bevel_depth=.10;cu.bevel_resolution=6;sp=cu.splines.new('BEZIER');sp.bezier_points.add(2)
+        for bp,(x,y) in zip(sp.bezier_points,((470,84),(600,34),(730,84))):
+            bp.co=(*px(x,y),-1.2);bp.handle_left_type=bp.handle_right_type='AUTO'
+        o=bpy.data.objects.new('man',cu);sc.collection.objects.link(o);o.scale[2]=1;cu.materials.append(tolex('man',(.035,.022,.014),.45))
+        for x in(462,738):box(x-22,68,x+22,84,-1.45,.5,chrome,.05)
+        if GIR:sunflower(600,212,56,-.50);enamel('FIORE',600,134,-.34,.46)
+        else:enamel('Herta',600,193,-.34,.92)
+        # cassa sotto
+        for x in(150,1050):box(x-34,444,x+34,458,-2.2,1.6,nero,.05)
+        cb=box(84,457,1116,1000,-3.6,3.95,bpy.data.materials['w'],.20,10);cut(cb,120,492,1080,980,.06);pipe(118,490,1082,982,9,.30,3.0,pm);box(100,470,1100,990,-.62,.06,bpy.data.materials['tela'],0)
+    elif which=='stanzar':
+        fr=testa(6,62,1194,596,-3.2,tolex('w',K[0]));cut(fr,20,92,1180,566,.07);pipe(18,90,1182,568,9,.30,3.4,pm);box(10,80,1190,575,-.9,.1,nero,0)
+        for y in(106,552):box(14,y-9,1186,y+9,-.62,.16,steel,.02)
+        cols=[(.125,.070,.040),(.62,.56,.45),(.115,.100,.080),(.52,.42,.28),(.125,.070,.040),(.115,.100,.080)] if GIR else [(.075,.072,.070),(.60,.57,.50),(.20,.030,.032),(.075,.072,.070),(.035,.075,.085),(.60,.57,.50)]
+        for i,c in enumerate(cols):
+            cx=115+i*194;box(cx-94,98,cx+94,560,-.46,.34,brushed('mo%d'%i,c,.34,1),.025,3)
+            for y in(111,547):
+                for sx in(-80,80):screw(cx+sx,y,-.12,5.5)
+            box(cx-78,150,cx+78,152,-.13,.03,mat('fil%d'%i,(.75,.62,.38),.3,1)[0],0);box(cx-78,444,cx+78,446,-.13,.03,bpy.data.materials['fil%d'%i],0)
+        # maniglie laterali sopra
+        for X in(300,900):
+            cu=bpy.data.curves.new('man','CURVE');cu.dimensions='3D';cu.bevel_depth=.085;cu.bevel_resolution=6;sp=cu.splines.new('BEZIER');sp.bezier_points.add(2)
+            for bp,(x,y) in zip(sp.bezier_points,((X-85,66),(X,30),(X+85,66))):bp.co=(*px(x,y),-1.2);bp.handle_left_type=bp.handle_right_type='AUTO'
+            o=bpy.data.objects.new('man',cu);sc.collection.objects.link(o);cu.materials.append(tolex('man',(.035,.022,.014),.45))
+            for x in(X-92,X+92):box(x-16,54,x+16,66,-1.45,.5,chrome,.05)
+    elif which=='stanzap':
+        box(4,58,1196,640,-1.5,.35,tolex('wf',(.060,.050,.042) if GIR else (.038,.036,.036),.7),.15,8)
+        for i in range(4):
+            y=82+i*128;box(14,y,1186,y+88,-1.1,.35,black('rail',.5,.012),.05)
+            for x in(26,1174):screw(x,y+44,-.75,7)
+        cols=[(.55,.49,.38),(.085,.11,.062),(.26,.075,.030),(.085,.125,.16),(.40,.27,.11),(.040,.030,.026)] if GIR else [(.50,.46,.38),(.050,.075,.040),(.15,.016,.018),(.016,.055,.075),(.30,.13,.028),(.030,.029,.034)]
+        for i,c in enumerate(cols):
+            cx=115+i*194;box(cx-89,78,cx+89,562,-.74,.78,paint('p%d'%i,c),.11,8);box(cx-76,92,cx+76,336,.0,.05,black('pb%d'%i,.35,.014) if i not in(0,) else brushed('pbs',(.6,.58,.54),.3),.02)
+            for sx in(-79,79):
+                for y in(91,549):screw(cx+sx,y,.04,5)
+            for s_ in(-1,1):
+                a=px(cx+s_*94,150);bpy.ops.mesh.primitive_cylinder_add(radius=.13,depth=.22,location=(a[0],a[1],-.3),rotation=(0,math.pi/2,0));bpy.context.object.data.materials.append(chrome)
+            cyl(cx,404,9,.04,.03,chrome,.01)
+    else:
+        kind=which[7:]
+        PEL={'b':((.022,.021,.022),(.050,.048,.045),(.016,.015,.014),(.50,.42,.28)),'m':((.030,.030,.032),(.020,.020,.021),(.008,.008,.009),(.30,.30,.31))}.get(kind)
+        wm=tolex('w',PEL[0] if PEL else K[0]);cm_=mat('cord2',PEL[3],.45)[0] if PEL else pm
+        def baffle(x0,y0,x1,y1):
+            fr=testa(x0,y0,x1,y1,-3.6,wm);d=32;cut(fr,x0+d,y0+d,x1-d,y1-d,.06);pipe(x0+d-2,y0+d-2,x1-d+2,y1-d+2,9,.30,3.2,cm_);box(x0+10,y0+8,x1-10,y1-6,-1.9,.1,nero,0)
+            c=PEL[1:3] if PEL else ((.040,.036,.032),(.022,.020,.018));return box(x0+28,y0+24,x1-28,y1-24,-.95,.25,cloth('baf',c[0],c[1],None,4.2),.01)
+        carta,t,b=mat('carta',(.030,.026,.023),.75);no=N(t,'ShaderNodeTexNoise',Scale=30.0,Detail=6.0);t.links.new(coord(t,(1,1,1)),no.inputs['Vector']);bump(t,b,no.outputs[0],.35,.01);gom=mat('gom',(.018,.017,.016),.45)[0]
+        def rev(P,x,y,z,m,seg=96):
+            me=bpy.data.meshes.new('rv');vs=[];fs=[]
+            for r,h in P:
+                for k in range(seg):a=2*math.pi*k/seg;vs.append((r*math.cos(a),r*math.sin(a),h))
+            for i in range(len(P)-1):
+                for k in range(seg):fs.append((i*seg+k,i*seg+(k+1)%seg,(i+1)*seg+(k+1)%seg,(i+1)*seg+k))
+            me.from_pydata(vs,[],fs);o=bpy.data.objects.new('rv',me);sc.collection.objects.link(o);a,b_=px(x,y);o.location=(a,b_,z);me.materials.append(m)
+            for p in me.polygons:p.use_smooth=True
+            return o
+        cono=brushed('cer',(.13,.13,.135) if kind!='m' else (.05,.05,.053),.35);cup=mat('cupola',(.055,.050,.046) if kind!='b' else (.16,.15,.13),.38)[0]
+        def sp_(bf,X,Y,q):
+            c=cyl(X,Y,150*q,-3,4,chrome,0);md=bf.modifiers.new('f','BOOLEAN');md.object=c;md.solver='EXACT';c.hide_render=True;f=lambda P:[(r*q,h*q) for r,h in P];z=-.72
+            rev(f([(1.66,-.02),(1.66,.16),(1.62,.20),(1.50,.20),(1.46,.15)]),X,Y,z,cono)
+            rev(f([(1.47,.14),(1.43,.17),(1.39,.13),(1.35,.17),(1.31,.13),(1.28,.16),(1.24,.10)]),X,Y,z,gom)
+            rev(f([(1.25,.11),(1.05,.00),(.80,-.16),(.60,-.30),(.50,-.38)]),X,Y,z,carta)
+            rev(f([(.52,-.36),(.50,-.28),(.40,-.17),(.25,-.10),(.10,-.07),(.0,-.065)]),X,Y,z,cup)
+            for k in range(8):
+                a=2*math.pi*(k+.5)/8;screw(X+156*q*math.cos(a),Y+156*q*math.sin(a),-.72+.22*q,6*max(q,.72))
+        def marchio(x,y,q):
+            if GIR:sunflower(x,y+33*q,44*q,-.58);enamel('FIORE',x,y-33*q,-.56,.40*q)
+            else:enamel('Herta',x,y,-.56,.62*q)
+        if kind=='':bf=baffle(50,22,1150,436);sp_(bf,330,229,1);sp_(bf,870,229,1);marchio(600,229,1)
+        elif kind=='1':bf=baffle(270,22,930,436);sp_(bf,700,229,1);marchio(412,229,1)
+        elif kind=='a':
+            m,t,b=mat('abete',(.50,.27,.10),.30,0,Coat_Weight=.35,Coat_Roughness=.28);no=N(t,'ShaderNodeTexNoise',Scale=2.0,Detail=7.0);t.links.new(coord(t,(.10,13,1)),no.inputs['Vector']);cc=ramp(t,no.outputs[0],[(.3,(.34,.165,.055)),(.55,(.50,.27,.10)),(.75,(.58,.33,.135))]);t.links.new(cc,b.inputs['Base Color'])
+            top=box(-200,-400,1400,452,-.6,.3,m,.1);c=cyl(540,215,112,-3,4,chrome,0);md=top.modifiers.new('f','BOOLEAN');md.object=c;md.solver='EXACT';c.hide_render=True;box(300,0,800,440,-3.4,.1,mat('dentro',(.10,.045,.018),.7)[0],0)
+            av=mat('avorio',(.72,.64,.48),.35)[0];eb=mat('ebano',(.020,.014,.011),.35,0,Coat_Weight=.3)[0]
+            for r0,r1,mm in((1.20,1.235,av),(1.25,1.40,eb),(1.415,1.45,av)):rev([(r0,0),(r0,.012),(r1,.012),(r1,0)],540,215,-.30,mm)
+            box(-200,112,404,318,-.30,.16,eb,.02)
+            for x in(60,190,312):box(x-3,112,x+3,318,-.15,.05,brushed('tasto',(.66,.62,.52),.25),.012)
+            for x in(125,):cyl(x,215,8,-.145,.01,av,0)
+            box(905,96,990,334,-.30,.20,eb,.08);box(934,112,942,318,-.14,.14,av,.02)
+            cor=brushed('bronzo',(.72,.43,.17),.25);ac=brushed('acciaio',(.72,.71,.69),.2)
+            for i in range(6):
+                y=132+i*33.2;r=(.9,1.2,1.7,2.3,2.9,3.5)[i];a,b_=px(-200,y);c_,d=px(938,y);bpy.ops.mesh.primitive_cylinder_add(radius=r/100,depth=c_-a,location=((a+c_)/2,b_,.02),rotation=(0,math.pi/2,0));bpy.ops.object.shade_smooth();bpy.context.object.data.materials.append(ac if i<2 else cor)
+                cyl(967,y,6,-.12,.10,av,.02)
+        else:
+            bf=baffle(310,6,890,446)
+            for X in(461,739):
+                for Y in(128,324):sp_(bf,X,Y,.585)
+            marchio(600,226,.55)
+        box(50,452,1150,592,-.9,.9,brushed('pan',(.085,.078,.070),.36),.05)
+        for x in(72,1128):
+            for y in(470,574):screw(x,y,.0,5)
+    # luce: finestra a sinistra con telaio, riempimento freddo, controluce caldo
+    light(-5.5,5.5,8,3.2,3.2,900,(1,.93,.83),(0,-.6,0));light(7,2,7,2.4,5,230,(.74,.85,1));light(0,-6,6,9,1.4,170,(1,.86,.70));light(-7,2.5,-6,2,3,420,(1,.62,.30),(1,1.5,-11));light(5.5,4,-7,2,2,200,(1,.58,.28),(3,2,-11));light(0,0,10,3,3,45,(1,.97,.92))
 elif which=='rack':
     box(-80,-80,1280,670,-3.2,.1,mat('wall',(.030,.027,.025),.7)[0],0)
     K=(SG if GIR else SK)[0];fr=box(6,6,1194,584,-1.7,2.0,tolex('w',K[0]),.20,10);cut(fr,22,48,1178,542,.07);pipe(20,46,1180,544,9,.30,3.4,mat('cord',K[4],.45)[0])
@@ -278,12 +391,23 @@ else:
     if which=='knobA':pointer_knob('A')
     elif which=='knobB':pointer_knob('B')
     elif which.startswith('sel'):pointer_knob('C',math.radians(-135+22.5*int(which[3:])))
-    elif which=='mic':
-        gb=mat('gb',(.03,.03,.033),.35,.6)[0];R=math.radians(-38)
-        def along(d,r0,r1,ln,m,z=.55):
-            bpy.ops.mesh.primitive_cone_add(vertices=64,radius1=r1,radius2=r0,depth=ln,location=(-.62+math.cos(R)*(d+ln/2),.42+math.sin(R)*(d+ln/2),z));o=bpy.context.object;o.rotation_euler=Vector((-math.cos(R),-math.sin(R),0)).to_track_quat('Z','Y').to_euler();q=o.modifiers.new('b','BEVEL');q.width=.02;q.segments=3;q.limit_method='ANGLE';bpy.ops.object.shade_smooth();o.data.materials.append(m);return o
-        ms,t,b=mat('msh',(.30,.30,.32),.35,1);ck=N(t,'ShaderNodeTexChecker',Scale=42.0);t.links.new(coord(t,(1,1,1)),ck.inputs['Vector']);bump(t,b,ck.outputs[1],1.0,.02)
-        along(0,.15,.165,.30,ms);along(.30,.18,.18,.05,chrome);along(.35,.165,.12,.62,gb);along(.97,.115,.105,.75,gb);along(1.72,.07,.07,.10,chrome)
+    elif which.startswith('mic'):
+        k=which[3:];R=math.radians(-38)
+        def along(d,r0,r1,ln,m,z=.55,bv=.02,sq=1,seg=64):
+            bpy.ops.mesh.primitive_cone_add(vertices=seg,radius1=r1,radius2=r0,depth=ln,location=(-.62+math.cos(R)*(d+ln/2),.42+math.sin(R)*(d+ln/2),z));o=bpy.context.object;o.rotation_euler=Vector((-math.cos(R),-math.sin(R),0)).to_track_quat('Z','Y').to_euler();o.scale=(sq,1,1);q=o.modifiers.new('b','BEVEL');q.width=bv;q.segments=4;q.limit_method='ANGLE';bpy.ops.object.shade_smooth();o.modifiers.new('wn','WEIGHTED_NORMAL');o.data.materials.append(m);return o
+        def rete(n,col,sc_=42.):
+            ms,t,b=mat(n,col,.35,1);ck=N(t,'ShaderNodeTexChecker',Scale=sc_);t.links.new(coord(t,(1,1,1)),ck.inputs['Vector']);bump(t,b,ck.outputs[1],1.0,.02);return ms
+        gb=mat('gb',(.05,.05,.054),.35,.6)[0];nik=brushed('nik',(.60,.57,.52),.24)
+        if k=='':along(0,.15,.165,.30,rete('msh',(.34,.34,.36)));along(.30,.18,.18,.05,chrome);along(.35,.165,.12,.62,gb);along(.97,.115,.105,.75,gb);along(1.72,.07,.07,.10,chrome)
+        elif k=='1':
+            g=mat('gr',(.060,.060,.064),.5,.2)[0];along(0,.19,.235,.62,rete('msh',(.10,.10,.105),30.),bv=.06);along(.62,.24,.24,.06,nik);along(.68,.235,.20,.80,g,bv=.04);along(1.48,.13,.12,.14,nik);along(1.62,.085,.085,.42,gb)
+            for q_ in(.80,1.02,1.24):along(q_,.238,.232,.03,gb)
+        elif k=='2':
+            along(0,.20,.24,.08,nik,bv=.03);along(.08,.24,.24,.92,rete('msh',(.30,.28,.25),24.),bv=.01)
+            for q_ in range(7):along(.14+q_*.125,.252,.252,.045,nik,bv=.01)
+            along(1.0,.24,.24,.34,nik,bv=.03);along(1.34,.15,.11,.12,nik);along(1.46,.085,.085,.55,gb)
+        else:
+            oro=rete('msh',(.62,.58,.52),36.);along(0,.20,.30,.24,oro,bv=.05);along(.24,.30,.30,.40,oro,bv=.01);along(.64,.315,.315,.06,chrome);along(.24,.308,.308,.03,chrome);along(.70,.30,.285,.78,nik,bv=.03);along(1.48,.20,.14,.10,chrome);along(1.58,.085,.085,.45,gb)
     elif which.startswith('foot'):
         cyl(45,45,30,0,.08,chrome,.02,6);cyl(45,45,24,.06,.06,steel,.02);cyl(45,45,19,.1,.12 if which=='foot1' else .24,chrome,.07)
     elif which.startswith('tog'):
@@ -324,6 +448,8 @@ if sprite:
     t=wd.node_tree;tc=N(t,'ShaderNodeTexCoord');mp=N(t,'ShaderNodeMapping');mp.inputs['Rotation'].default_value=(0,0,0);sx=N(t,'ShaderNodeSeparateXYZ');t.links.new(tc.outputs['Generated'],sx.inputs[0]);a=N(t,'ShaderNodeMath',operation='MULTIPLY_ADD');t.links.new(sx.outputs[1],a.inputs[0]);a.inputs[1].default_value=.75;a.inputs[2].default_value=.5
     c=ramp(t,a.outputs[0],[(0,(.05,.045,.04)),(.42,(.16,.155,.15)),(.5,(.62,.60,.57)),(.62,(.85,.84,.82)),(1,(.25,.26,.28))]);t.links.new(c,t.nodes['Background'].inputs[0]);t.nodes['Background'].inputs[1].default_value=.75
 cam=bpy.data.cameras.new('c');cam.type='ORTHO';cam.ortho_scale=max(W,H)/100;co=bpy.data.objects.new('c',cam);sc.collection.objects.link(co);co.location=(0,0,20);sc.camera=co
+if which.startswith('stanza'):
+    cam.type='PERSP';cam.sensor_width=36;cam.lens=36*24/12;co.location=(0,0,24);cam.clip_end=200;cam.dof.use_dof=True;cam.dof.focus_distance=24.2;cam.dof.aperture_fstop=.06
 if hero:
     cam.type='PERSP';v=arg=='hero_v';cam.lens=40 if v else 44;W,H=(1080,1920) if v else (1920,1080);Q=float(sys.argv[3])
     from mathutils import Matrix

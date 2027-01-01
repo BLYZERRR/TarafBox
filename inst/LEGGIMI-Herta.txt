@@ -1,4 +1,4 @@
-﻿HERTA 4.0
+﻿HERTA 4.1
 Herta (chitarra)   Herta Voce   Herta Tasti (pianoforti, archi, lead, bassi, 808)   Herta Batteria (mix)   Herta Jam (la band)
 
 PRIMA COSA: IL VOLUME
@@ -11,9 +11,17 @@ ENTRI DA UNA PEDALIERA (per esempio una NUX)?
   e overdrive e lascia compressore, modulazione, delay e riverbero. Due ampli in fila suonano impastati.
 - Se vuoi gli ampli di Herta, spegni ampli e cassa nella pedaliera e lascia IN: CHITARRA.
 
-AMPLI    Limpido, Perla, Campana (puliti), Ambra, Cristallo, Fumo (al limite), Velluto, Rubino, Tuono, Acciaio (saturi).
-CASSA    sei casse. Trascina il microfono: al centro brillante, al bordo scuro. CARICA LA TUA IR apre qualsiasi file .wav.
-DISPLAY  un clic apre i 60 preset.
+LINGUA      in alto a destra: IT, RO o EN. La scelta resta salvata per tutti i plugin Herta.
+
+IN BASSO: PEDALI, AMPLI, CASSA, ACCORDA. Premi l'immagine per aprire la pagina.
+AMPLI       Limpido, Perla, Campana (puliti), Ambra, Cristallo, Fumo (al limite), Velluto, Rubino, Tuono, Acciaio (saturi).
+            Le frecce ai lati dell'ampli lo cambiano.
+CASSA       1x12, 2x12, tre 4x12 e corpo di chitarra acustica. Le frecce ai bordi la cambiano.
+MICROFONI   due, A e B. Trascina: di lato = dal centro del cono al bordo, su e giu' = vicino o lontano (0-30 cm).
+            Ognuno ha il suo tipo (Dinamico 57, Dinamico 421, Ribbon 121, Condenser 87) e il suo volume. Premi B per accenderlo.
+            Con distanze diverse i due suoni si combinano come in studio: sposta piano e ascolta.
+            CARICA LA TUA IR apre qualsiasi file .wav.
+DISPLAY     un clic apre i 60 preset.
 
 HERTA VOCE
 - Scegli nota e scala della canzone con i due selettori di INTONAZIONE.
@@ -25,7 +33,7 @@ HERTA JAM (mettilo in uno slot della traccia della chitarra, DOPO Herta)
 2. Premi Play in FL Studio: batteria, basso e tastiere partono a tempo col progetto. SUONA ANCHE DA FERMO = parte senza Play.
 3. TI SEGUE: suoni piano, la band si abbassa; suoni forte, passa al ritornello. Spegni gli strumenti che non ti servono.
 
-HERTA TASTI e' uno strumento: in FL Studio aggiungilo al Channel Rack. Tutti gli altri sono effetti: vanno nel Mixer.
+HERTA TASTI ha una tastiera in basso: suona anche col mouse. E' uno strumento: in FL Studio aggiungilo al Channel Rack. Tutti gli altri sono effetti: vanno nel Mixer.
 HERTA BATTERIA va sulla traccia dove passa tutta la batteria.
 
 COMANDI  Trascina le manopole su e giu'. Shift = fine. Doppio clic = valore iniziale. Rotella = passo.

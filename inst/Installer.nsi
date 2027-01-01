@@ -30,11 +30,11 @@ RequestExecutionLevel admin
 ManifestDPIAware true
 SetCompressor /SOLID lzma
 InstallDir "$PROGRAMFILES64\${P}"
-BrandingText "${P} 4.0"
-VIProductVersion "4.0.0.0"
+BrandingText "${P} 4.1"
+VIProductVersion "4.1.0.0"
 VIAddVersionKey "ProductName" "${P}"
 VIAddVersionKey "FileDescription" "Installer ${P}"
-VIAddVersionKey "FileVersion" "4.0.0"
+VIAddVersionKey "FileVersion" "4.1.0"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_ICON "${P}.ico"
 !define MUI_UNICON "${P}.ico"
@@ -122,7 +122,7 @@ Section "-base"
   File "LICENZE.txt"
   WriteUninstaller "$INSTDIR\Disinstalla.exe"
   WriteRegStr HKLM "${UK}" "DisplayName" "${P}"
-  WriteRegStr HKLM "${UK}" "DisplayVersion" "4.0.0"
+  WriteRegStr HKLM "${UK}" "DisplayVersion" "4.1.0"
   WriteRegStr HKLM "${UK}" "Publisher" "Herta"
   WriteRegStr HKLM "${UK}" "DisplayIcon" "$INSTDIR\Disinstalla.exe"
   WriteRegStr HKLM "${UK}" "UninstallString" '"$INSTDIR\Disinstalla.exe"'

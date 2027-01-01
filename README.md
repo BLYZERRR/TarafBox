@@ -1,12 +1,12 @@
 ![Herta](foto/copertina.jpg)
 
-# Herta 4.0
+# Herta 4.1
 
-Cinque plugin gratuiti per Windows e Mac.
+Cinque plugin gratuiti per Windows e Mac. Interfaccia in italiano, rumeno e inglese.
 
 | Plugin | A cosa serve |
 | --- | --- |
-| **Herta** | Ampli, pedali e casse per chitarra: 10 ampli, 6 casse, caricatore di IR, 60 preset |
+| **Herta** | Ampli, pedali e casse per chitarra: 10 ampli, 5 casse, corpo acustico, due microfoni da spostare, caricatore di IR, 60 preset |
 | **Herta Voce** | Canale completo per la voce: intonazione, pulizia, tono, compressore, doppie voci, spazio |
 | **Herta Tasti** | Strumento: pianoforti, archi, lead, bassi digitali e 808 |
 | **Herta Batteria** | Mix completo per batteria |

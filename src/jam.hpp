@@ -1,10 +1,9 @@
 // Jam - batteria, basso e tastiere a tempo con la DAW, nella tua tonalita' (indipendente dal framework)
 #pragma once
 #include "dsp.hpp"
- #define L(it,ro) it
+#include "testi.hpp"
 #include "tasti_motore.hpp"
 #include "tobe_motore.hpp"
-#undef L
 #include "jam_params.hpp"
 #include "bank.hpp"
 #include <memory>

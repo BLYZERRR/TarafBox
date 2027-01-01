@@ -34,26 +34,26 @@ protected:
  const char*getLabel()const override{return DISTRHO_PLUGIN_NAME;}
  const char*getDescription()const override{return 
 #ifdef PROD_VOCE
-  "Canale voce completo"
+  L("Canale voce completo","Canal complet pentru voce")
 #elif defined(PROD_JAM)
-  "La band che ti segue"
+  L("La band che ti segue","Trupa care te urmează")
 #elif defined(PROD_TASTI)
-  "Tastiere e basso digitale"
+  L("Tastiere e basso digitale","Clape și bas digital")
 #elif defined(PROD_TOBE)
-  "Mix completo per batteria"
+  L("Mix completo per batteria","Mix complet pentru tobe")
 #else
-  "Ampli, pedali e casse per chitarra"
+  L("Ampli, pedali e casse per chitarra","Amplificatoare, pedale și boxe pentru chitară")
 #endif
  ;}
  const char*getMaker()const override{return DISTRHO_PLUGIN_NAME;}
  const char*getLicense()const override{return "GPL-3.0";}
- uint32_t getVersion()const override{return d_version(4,0,0);}
+ uint32_t getVersion()const override{return d_version(4,1,0);}
  void initParameter(uint32_t i,Parameter&p)override{const PInfo&q=PI[i];p.hints=i>=kNumIn?kParameterIsOutput:kParameterIsAutomatable;p.name=q.name;p.symbol=q.id;p.unit=q.unit;p.ranges.min=q.mn;p.ranges.max=q.mx;p.ranges.def=q.def;
   if(q.opt){p.hints|=kParameterIsInteger;if(q.nopt==2&&q.opt==oOnOff)p.hints|=kParameterIsBoolean;ParameterEnumerationValue*v=new ParameterEnumerationValue[q.nopt];for(int k=0;k<q.nopt;k++){v[k].value=q.mn+k;v[k].label=q.opt[k];}p.enumValues.count=q.nopt;p.enumValues.values=v;p.enumValues.restrictedMode=true;}}
 #ifndef PROD_RACK
  // IR dell'utente: si legge fuori dal thread audio e si scambia un puntatore
  std::string irPath;tb::Cab::User irA,irB;bool irFlip=false;
- void initState(uint32_t,State&s)override{s.key="ir";s.label="Risposta cassa (WAV)";s.hints=kStateIsFilenamePath;s.defaultValue="";}
+ void initState(uint32_t,State&s)override{s.key="ir";s.label=L("Risposta cassa (WAV)","Răspuns boxă (WAV)");s.hints=kStateIsFilenamePath;s.defaultValue="";}
  String getState(const char*k)const override{return String(strcmp(k,"ir")?"":irPath.c_str());}
  void setState(const char*k,const char*x)override{if(strcmp(k,"ir"))return;irPath=x?x:"";if(irPath.empty()){e.cab.user=nullptr;e.cab.uver++;return;}tb::Cab::User&u=irFlip?irA:irB;if(tb::loadIR(irPath.c_str(),u.h,tb::Cab::N)){irFlip=!irFlip;e.cab.user=&u;e.cab.uver++;e.P_[pCab]=5;}}
 #else

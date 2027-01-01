@@ -20,17 +20,32 @@ struct Lstm{const float*Wi=0,*Wh=0,*b=0,*lw=0;float lb=0;int I=1,skip=1;alignas(
 struct Cab{static const int N=CABN;alignas(16) float ir[N],E[2][N];float buf[2*N];int w=0,ca=-1,cc=-1,cv=-1;float cm=-1,sr=48000;
  struct User{float h[N];};std::atomic<User*>user{nullptr};std::atomic<int>uver{0};
  void init(float s){sr=s;memset(buf,0,sizeof buf);w=0;ca=cc=-1;cm=-1;}
- void set(int a,int c,float mic){int ver=uver.load();if(a!=ca||c!=cc||ver!=cv){const float*B=(const float*)tb_amps+CABOFF;User*u=c==NCAB?user.load():0;const float*k=(const float*)tb_amps+AMPN[a].cor;
-   for(int e=0;e<2;e++){const float*p=u?u->h:B+((c==NCAB?0:c)*2+e)*N;if(u&&e){memcpy(E[1],E[0],sizeof E[0]);break;}memset(E[e],0,sizeof E[e]);for(int j=0;j<CORN;j++){float g=k[j];float*o=E[e]+j;for(int i=0;i<N-CORN;i++)o[i]+=g*p[i];}}ca=a;cc=c;cv=ver;cm=-1;}
-  if(mic==cm)return;cm=mic;float r=48000/sr;for(int i=0;i<N;i++){float x=i*r;int k=(int)x;float f=x-k;auto g=[&](int j){return j<N?E[0][j]*(1-mic)+E[1][j]*mic:0.f;};ir[N-1-i]=(g(k)*(1-f)+g(k+1)*f)*r;}}
+ // due microfoni: posizione (centro..bordo), distanza, tipo, volume. Tutto finisce nella risposta all'impulso: nessun costo mentre suoni
+ struct Mk{float pos,dist,vol;int type;bool operator!=(const Mk&o)const{return pos!=o.pos||dist!=o.dist||vol!=o.vol||type!=o.type;}};Mk ma{-1,0,0,0},mb{-1,0,0,0};float M[2][N];
+ static float peso(const float*x){float l=0,h=0,e=0;for(int i=0;i<N;i++){l+=.2303f*(x[i]-l);h+=.0156f*(l-h);e+=(l-h)*(l-h);}return e;}
+ void mike(float*o,const Mk&m){const float far=clampf((m.dist-.1f)/.9f,-.2f,1),ps=m.pos+(.45f-m.pos)*.55f*std::max(0.f,far);for(int i=0;i<N;i++)o[i]=E[0][i]*(1-ps)+E[1][i]*ps;const float e0=peso(o);
+  static const float T[4][9]={{0,420,.8f,0,4500,.8f,0,8000,0},{2.6f,420,.8f,-1.5f,4200,.9f,1.2f,8500,1.5f},{3.8f,420,.7f,1.f,4300,.6f,-5.f,7000,-4.f},{1.8f,900,.6f,1.f,4800,.7f,-3.2f,9000,4.5f}};static const float PX[4]={6,4,9,5};
+  const float*t=T[m.type];Biq b[6];int n=0;if(m.type){b[n++].ls(140,t[0],48000);b[n++].pk(t[1],t[2],t[3],48000);b[n++].pk(t[4],t[5],t[6],48000);b[n++].hs(t[7],t[8],48000);}
+  if(far!=0){b[n++].ls(190,-PX[m.type]*far,48000);b[n++].hs(5500,-3.2f*far,48000);}
+  for(int i=0;i<N;i++){float x=o[i];for(int k=0;k<n;k++)x=b[k].p(x);o[i]=x;}
+  if(far>0)for(int i=N-1;i>=0;i--){const int r=70+(int)(60*far);if(i>=r)o[i]+=.30f*far*o[i-r];}
+  const float e1=peso(o);if(n&&e1>1e-20f){const float g=sqrtf(e0/e1);for(int i=0;i<N;i++)o[i]*=g;}}
+ void set(int a,int c,const Mk&A,const Mk&B_){int ver=uver.load();if(a!=ca||c!=cc||ver!=cv){const float*B=(const float*)tb_amps+CABOFF;User*u=c==NCAB?user.load():0;const bool ac=c>NCAB;const float*k=(const float*)tb_amps+AMPN[a].cor;
+   for(int e=0;e<2;e++){const float*p=u?u->h:ac?(const float*)tb_amps+ACOFF+e*N:B+((c==NCAB?0:c)*2+e)*N;if(u&&e){memcpy(E[1],E[0],sizeof E[0]);break;}memset(E[e],0,sizeof E[e]);for(int j=0;j<CORN;j++){float g=k[j];float*o=E[e]+j;for(int i=0;i<N-CORN;i++)o[i]+=g*p[i];}}ca=a;cc=c;cv=ver;cm=-1;}
+  const bool na=cm<0||A!=ma,nb=B_.vol>0&&(cm<0||B_!=mb);if(!na&&!nb&&B_.vol==mb.vol)return;
+  if(na)mike(M[0],A);if(nb)mike(M[1],B_);ma=A;mb=B_;if(B_.vol<=0)mb.pos=-1;cm=1;
+  // il microfono piu' vicino arriva a tempo zero, l'altro porta il suo ritardo vero (fino a 30 cm)
+  const float dn=B_.vol>0?std::min(A.dist,B_.dist):A.dist,dA=(A.dist-dn)*42.f,dB=(B_.dist-dn)*42.f,nr=1/std::max(1.f,A.vol+B_.vol),gA=A.vol*nr,gB=B_.vol*nr,r=48000/sr;
+  auto at=[&](const float*m,float x){if(x<0){return x>-1?m[0]*(1+x):0.f;}int k=(int)x;float f=x-k;return (k<N?m[k]*(1-f):0.f)+(k+1<N?m[k+1]*f:0.f);};
+  for(int i=0;i<N;i++){float x=i*r,y=gA*at(M[0],x-dA);if(gB>0)y+=gB*at(M[1],x-dB);ir[N-1-i]=y*r;}}
  inline void push(float x){buf[w]=buf[w+N]=x;w=(w+1)%N;}
  float p(float x){push(x);const vfu*q=(const vfu*)(buf+w);const vf*h=(const vf*)ir;vf s={0,0,0,0},t=s,u=s,v=s;for(int i=0;i<N/4;i+=4){s+=q[i]*h[i];t+=q[i+1]*h[i+1];u+=q[i+2]*h[i+2];v+=q[i+3]*h[i+3];}s+=t+u+v;return s[0]+s[1]+s[2]+s[3];}};
 struct Engine{
  float fs=48000,P_[kNumAll],Q_[kNumAll];Rng rng;Tracker tr;Biq hpIn;float eL=0,eR=0,env=0,envF=0,gateG=0;bool open=false;
- float cF=0,cS=0;Biq bHp,bMid,ton,dHp,ampHp,tLo,tMid,tHi,tPr,brt,dcB,dU,dD,dU2,dD2,lcL,lcR,hcL,hcR,dhL,dhR,vb[2][4];float lastT[12]={-9};Lstm net,ts;Wavenet wn;bool isL=false;Cab cab;int curAmp=-1,curDrv=-1;float pk=0,ampFade=0,afs=48000;bool half=false;int hc=0;Line dbl,modL,dlL,dlR;float dbp=0,mph=0,ap[2][6]={{0}},pfb[2]={0,0},dlp[2]={0,0},wow=0,shz=0;Reverb rvb,room;Spring sp[2];Octave oct;Warm waL,waR;Sm dt,sm[20];int ctl=0;
+ float cF=0,cS=0;Biq bHp,bMid,ton,dHp,ampHp,tLo,tMid,tHi,tPr,brt,dcB,dU,dD,dU2,dD2,lcL,lcR,hcL,hcR,dhL,dhR,vb[2][4];float lastT[12]={-9};Lstm net,ts;Wavenet wn;bool isL=false;Cab cab;int curAmp=-1,curDrv=-1;float pk=0,ampFade=0,afs=48000;bool half=false;int hc=0;Line dbl,modL,dlL,dlR;float dbp=0,mph=0,ap[2][6]={{0}},pfb[2]={0,0},dlp[2]={0,0},wow=0,shz=0;Reverb rvb,room;Spring sp[2];Octave oct;Warm waL,waR;Sm dt,sm[20];int ctl=0,cabT=0;
  void init(float f){fs=f;for(int i=0;i<kNumAll;i++)P_[i]=Q_[i]=PI[i].def;first=true;tr.init(f);hpIn.hp(38,.7f,f);half=f>70000;afs=half?f/2:f;for(Biq*b:{&dU,&dD})b->lp(f*.21f,.54f,f);for(Biq*b:{&dU2,&dD2})b->lp(f*.21f,1.31f,f);curAmp=curDrv=-1;cab.init(afs);dcB.hp(16,.7f,afs);dHp.hp(28,.7f,afs);bHp.hp(70,.7f,afs);bMid.pk(900,.6f,2.5f,afs);
   dbl.init(f*.05f);modL.init(f*.05f);dlL.init(f*1.2f);dlR.init(f*1.2f);dhL.hp(120,.7f,f);dhR=dhL;rvb.init(f);room.init(f);sp[0].init(f,.0371f);sp[1].init(f,.0433f);oct.init(f);waL.init(f);waR.init(f);dt.t(120,f);dt.y=380*f/1000;for(auto&s:sm)s.t(18,f);for(auto&x:lastT)x=-9;for(auto&a:ap)for(auto&x:a)x=0;env=envF=gateG=cF=cS=0;ampFade=0;ctl=0;}
- void tone(){int a=(int)(Q_[pAmp]+.5f),d=(int)(Q_[pDrvType]+.5f);if(a!=curAmp){curAmp=a;const AmpN&q=AMPN[a+AMP0];isL=q.lstm;if(isL)net.load(3);else wn.load((const float*)tb_amps+q.off);ampFade=0;}if(d!=curDrv){curDrv=d;ts.load(d);ampFade=std::min(ampFade,.2f);}cab.set(a+AMP0,(int)(Q_[pCab]+.5f),Q_[pMic]);
+ void tone(){int a=(int)(Q_[pAmp]+.5f),d=(int)(Q_[pDrvType]+.5f);if(a!=curAmp){curAmp=a;const AmpN&q=AMPN[a+AMP0];isL=q.lstm;if(isL)net.load(3);else wn.load((const float*)tb_amps+q.off);ampFade=0;}if(d!=curDrv){curDrv=d;ts.load(d);ampFade=std::min(ampFade,.2f);}if(!((++cabT)&1)||cab.cm<0||cab.ca!=a+AMP0||cab.cc!=(int)(Q_[pCab]+.5f))cab.set(a+AMP0,(int)(Q_[pCab]+.5f),{Q_[pMic],Q_[pDist],Q_[pMicV],(int)(Q_[pMicT]+.5f)},{Q_[pBMic],Q_[pBDist],Q_[pBOn]>.5f?Q_[pBV]:0.f,(int)(Q_[pBT]+.5f)});
   float c[12]={(float)a,Q_[pBass],Q_[pMid],Q_[pTreble],Q_[pPres],Q_[pBright],Q_[pTone],Q_[pLoCut],Q_[pHiCut],0,0,0};if(!memcmp(c,lastT,sizeof c))return;memcpy(lastT,c,sizeof c);
   ampHp.hp(AMPN[a+AMP0].lo<=-20?70:42,.7f,afs);tLo.ls(130,(c[1]-.5f)*20,afs);tMid.pk(620,.7f,(c[2]-.5f)*18,afs);tHi.hs(2100,(c[3]-.5f)*18,afs);tPr.pk(3900,.8f,(c[4]-.5f)*14,afs);brt.hs(1700,c[5]>.5f?5:0,afs);ton.hs(1300,(c[6]-.5f)*20,afs);lcL.hp(c[7],.7f,fs);lcR=lcL;hcL.lp(c[8],.7f,fs);hcR=hcL;}
 float limG=1;static float soft(float x){float z=fabsf(x);if(z<.7f)return x;float y=.7f+.28f*tanhf((z-.7f)/.28f);return x<0?-y:y;}
@@ -47,7 +62,7 @@ float limG=1;static float soft(float x){float z=fabsf(x);if(z<.7f)return x;float
  float amp(float x){if(!half)return ampCore(x);x=dD2.p(dD.p(x));float o=0;if(++hc&1)o=2*ampCore(x);return dU2.p(dU.p(o));}
  // P_ = valori chiesti, Q_ = valori in uso. I comandi continui scorrono; i cambi di struttura passano per un breve silenzio del suono diretto
  bool first=true,fading=false,cutWet=false;float sw=1,wetSw=1;int vIR=0,hold=0;
- static bool strut(int k){switch(k){case pAmp:case pCab:case pCabOn:case pDrvType:case pDrvOn:case pBoostOn:case pCompOn:case pMod:case pModOn:case pRevType:case pSrc:case pBright:return true;}return false;}
+ static bool strut(int k){switch(k){case pAmp:case pCab:case pCabOn:case pMicT:case pBT:case pBOn:case pDrvType:case pDrvOn:case pBoostOn:case pCompOn:case pMod:case pModOn:case pRevType:case pSrc:case pBright:return true;}return false;}
  void sync(){if(first){memcpy(Q_,P_,sizeof Q_);first=false;vIR=cab.uver.load();tone();return;}
   bool ch=cab.uver.load()!=vIR;bool cw=P_[pRevType]!=Q_[pRevType]||fabsf(P_[pSize]-Q_[pSize])>.06f;for(int k=0;k<kNumIn;k++)if(strut(k)&&P_[k]!=Q_[k])ch=true;if(ch&&!fading)cutWet=false;if(ch&&cw)cutWet=true;fading=ch;
   if(!ch||sw<=0){const float a=sw<=0?1.f:.16f*48000/fs;for(int k=0;k<kNumIn;k++){if(strut(k))Q_[k]=P_[k];else if(k==pSize&&sw>0){float d=P_[k]-Q_[k];Q_[k]+=clampf(d,-.002f,.002f);}else if(PI[k].opt||k==pTime)Q_[k]=P_[k];else{float d=P_[k]-Q_[k];Q_[k]=fabsf(d)<1e-4f*(PI[k].mx-PI[k].mn)?P_[k]:Q_[k]+a*d;}}vIR=cab.uver.load();if(ch)hold=(int)(.010f*fs);fading=false;tone();}}

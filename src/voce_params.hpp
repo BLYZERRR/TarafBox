@@ -1,6 +1,6 @@
 // Voce: parametri e preset
 #pragma once
- #define L(it,ro) it
+#include "testi.hpp"
 enum P { pInput, pWarm, pOut, pTuner,
  pTunOn, pAmt, pSpd, pKey, pScale,
  pClnOn, pGate, pDeess, pLoCut,
@@ -11,20 +11,20 @@ enum P { pInput, pWarm, pOut, pTuner,
  oLevel = kNumIn, oNote, oGr, kNumAll };
 struct PInfo { const char *id,*name; float mn,mx,def; const char* const* opt; int nopt; const char* unit; };
 static const char* const oKey[]={"Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"};
-static const char* const oScale[]={"Cromatica","Maggiore","Minore"};
-static const char* const oHarm[]={"Off","Terza","Quinta","Ottava su","Ottava giu'"};
+static const char* const oScale[]={L("Cromatica","Cromatică"),L("Maggiore","Major"),L("Minore","Minor")};
+static const char* const oHarm[]={"Off",L("Terza","Terță"),L("Quinta","Cvintă"),L("Ottava su","Octavă sus"),L("Ottava giu'","Octavă jos")};
 static const char* const oOnOff[]={"Off","On"};
 #define KN(id,n,d) {id,n,0,1,d,0,0,""}
 #define SW(id,n,d) {id,n,0,1,d,oOnOff,2,""}
 static const PInfo PI[kNumAll]={
- {"input","Ingresso",-24,24,0,0,0,"dB"},KN("warm","Calore",.2f),{"out","Uscita",-24,12,0,0,0,"dB"},SW("tuner","Muto",0),
- SW("tunon","Intonazione attiva",1),KN("amt","Correzione",.5f),KN("spd","Velocita' correzione",.3f),{"key","Tonalita'",0,11,0,oKey,12,""},{"scale","Scala",0,2,0,oScale,3,""},
- SW("clnon","Pulizia attiva",1),KN("gate","Gate",.15f),KN("deess","De-esser",.4f),{"locut","Taglio bassi",20,250,90,0,0,"Hz"},
- SW("eqon","Tono attivo",1),KN("body","Corpo",.5f),KN("pres","Presenza",.6f),KN("air","Aria",.5f),
- SW("cmpon","Compressore attivo",1),KN("comp","Compressione",.45f),KN("punch","Punch",.4f),KN("cmix","Mix",.9f),
- SW("dblon","Doppia attiva",0),KN("dbl","Larghezza",.35f),KN("sat","Saturazione",.15f),{"harm","Armonia",0,4,0,oHarm,5,""},
- SW("spcon","Spazio attivo",1),KN("rev","Riverbero",.2f),KN("size","Ambiente",.45f),KN("dly","Delay",0),{"time","Tempo delay",40,1000,375,0,0,"ms"},
- {"o_level","Livello",0,1,0,0,0,""},{"o_note","Nota",0,127,0,0,0,""},{"o_gr","Riduzione",0,1,0,0,0,""}};
+ {"input",L("Ingresso","Intrare"),-24,24,0,0,0,"dB"},KN("warm",L("Calore","Căldură"),.2f),{"out",L("Uscita","Ieșire"),-24,12,0,0,0,"dB"},SW("tuner",L("Muto","Mut"),0),
+ SW("tunon",L("Intonazione attiva","Corecție activă"),1),KN("amt",L("Correzione","Corecție"),.5f),KN("spd",L("Velocita' correzione","Viteză corecție"),.3f),{"key",L("Tonalita'","Tonalitate"),0,11,0,oKey,12,""},{"scale",L("Scala","Gamă"),0,2,0,oScale,3,""},
+ SW("clnon",L("Pulizia attiva","Curățare activă"),1),KN("gate","Gate",.15f),KN("deess","De-esser",.4f),{"locut",L("Taglio bassi","Taie joase"),20,250,90,0,0,"Hz"},
+ SW("eqon",L("Tono attivo","Ton activ"),1),KN("body",L("Corpo","Corp"),.5f),KN("pres",L("Presenza","Prezență"),.6f),KN("air",L("Aria","Aer"),.5f),
+ SW("cmpon",L("Compressore attivo","Compresor activ"),1),KN("comp",L("Compressione","Compresie"),.45f),KN("punch","Punch",.4f),KN("cmix","Mix",.9f),
+ SW("dblon",L("Doppia attiva","Dublare activă"),0),KN("dbl",L("Larghezza","Lățime"),.35f),KN("sat",L("Saturazione","Saturație"),.15f),{"harm",L("Armonia","Armonie"),0,4,0,oHarm,5,""},
+ SW("spcon",L("Spazio attivo","Spațiu activ"),1),KN("rev",L("Riverbero","Reverb"),.2f),KN("size",L("Ambiente","Mărime"),.45f),KN("dly","Delay",0),{"time",L("Tempo delay","Timp delay"),40,1000,375,0,0,"ms"},
+ {"o_level",L("Livello","Nivel"),0,1,0,0,0,""},{"o_note",L("Nota","Notă"),0,127,0,0,0,""},{"o_gr",L("Riduzione","Reducere"),0,1,0,0,0,""}};
 struct KV{int p;float v;};struct Preset{const char*name,*hint;int cat;KV kv[32];};
 #define END {-1,0}
 #define TN(a,s) {pAmt,a},{pSpd,s}

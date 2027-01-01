@@ -11,6 +11,8 @@ RHODES DI JAM (CC BY): jRhodes3d di J. Learman. I campioni sono stati tagliati, 
 DECODIFICA OGG: stb_vorbis di Sean Barrett (pubblico dominio)
 FORMATO NAM: Neural Amp Modeler, Steven Atkinson (MIT); il lettore in questo programma e' stato scritto da zero
 FRAMEWORK: DISTRHO Plugin Framework, (c) Filipe Coelho e altri, ISC, https://github.com/DISTRHO/DPF
-FONT: Archivo Black, Fira Sans, VT323, Jersey 10, Lobster, Playfair Display SC (SIL OFL 1.1)
+FONT: Archivo Black, Fira Sans, VT323, Jersey 10, Lobster, Playfair Display SC, Gloock (SIL OFL 1.1)
 
 I nomi di preset, ampli e pedali sono di fantasia. Nessun legame con i marchi degli apparecchi catturati.
+MICROFONI: modelli ricavati dalle curve tipiche dei quattro tipi di microfono (dinamico 57, dinamico 421, nastro 121, condensatore 87), non
+  registrazioni di quei microfoni. CORPO ACUSTICO: risposta calcolata, non una chitarra registrata.
