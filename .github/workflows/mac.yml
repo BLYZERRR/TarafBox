@@ -24,9 +24,18 @@ jobs:
           pkgbuild --analyze --root radice comp.plist
           i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist 2>/dev/null; do i=$((i+1)); done
           pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.herta.plugins --version 4.1.0 --install-location / Herta-Mac.pkg
+          # un installer per ogni plugin
+          for p in $LISTA; do
+            n=$(echo "$p" | sed 's/^Herta\(.\)/Herta \1/'); k=$(echo "$p" | sed 's/^Herta//'); [ -z "$k" ] && k=Chitarra
+            rm -rf uno && mkdir -p uno/Library/Audio/Plug-Ins/{VST3,CLAP,Components}
+            for c in vst3:VST3 clap:CLAP component:Components; do e=${c%%:*}; cp -R "radice/Library/Audio/Plug-Ins/${c##*:}/$n.$e" "uno/Library/Audio/Plug-Ins/${c##*:}/"; done
+            pkgbuild --analyze --root uno uno.plist
+            i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" uno.plist 2>/dev/null; do i=$((i+1)); done
+            pkgbuild --root uno --component-plist uno.plist --scripts script --identifier "it.herta.$k" --version 4.1.0 --install-location / "Herta-$k-Mac.pkg"
+          done
           lipo -archs radice/Library/Audio/Plug-Ins/VST3/Herta.vst3/Contents/MacOS/*
       - uses: actions/upload-artifact@v4
-        with: {name: Herta-Mac, path: Herta-Mac.pkg}
+        with: {name: Herta-Mac, path: "*.pkg"}
       - name: Controllo Audio Unit per Logic
         run: |
           sudo installer -pkg Herta-Mac.pkg -target /

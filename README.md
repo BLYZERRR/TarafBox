@@ -18,6 +18,8 @@ Cinque plugin gratuiti per Windows e Mac. Interfaccia in italiano, rumeno e ingl
 
 ## Installazione
 
+Ogni plugin ha anche il suo installer singolo: `Herta-Chitarra`, `Herta-Tasti`, `Herta-Voce`, `Herta-Batteria`, `Herta-Jam`.
+
 **Windows:** apri `Herta-Installer.exe`. Il file non è firmato: se compare l'avviso, scegli "Ulteriori informazioni" e poi "Esegui comunque". In FL Studio: Options > Manage plugins > Find installed plugins.
 
 **Mac:** apri `Herta-Mac.pkg`. Se il Mac lo blocca: Impostazioni di Sistema > Privacy e sicurezza > Apri comunque.

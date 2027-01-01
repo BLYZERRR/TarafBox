@@ -3,6 +3,38 @@
 !include x64.nsh
 !include Sections.nsh
 !include LogicLib.nsh
+ !define CHN "Chitarra"
+!ifdef SOLO
+ !if "${SOLO}" == "CH"
+  !define PN "${P}"
+  !define PB "${P}"
+  !define PF "${P}-${CHN}"
+  !define ID "${P} ${CHN}"
+ !else
+  !define PN "${P} ${SOLO}"
+  !define PB "${P}${SOLO}"
+  !define PF "${P}-${SOLO}"
+  !define ID "${P} ${SOLO}"
+ !endif
+!else
+ !define PF "${P}"
+ !define ID "${P}"
+!endif
+ !define SYN "Tasti"
+ !define TD1 "3. Cerca ${ID} e mettilo in uno slot del Mixer, sulla traccia giusta."
+ !define TD1S "3. Cerca ${ID} e aggiungilo al Channel Rack: è uno strumento."
+ !define TD2 "Poi metti ${ID} come effetto sulla traccia giusta."
+ !define TD2S "Poi aggiungi ${ID} come strumento su una traccia MIDI."
+!ifdef SOLO
+ !if "${SOLO}" == "${SYN}"
+  !define T_DOVE "${TD1S}"
+  !define T_DOVE2 "${TD2S}"
+ !endif
+!endif
+!ifndef T_DOVE
+ !define T_DOVE "${TD1}"
+ !define T_DOVE2 "${TD2}"
+!endif
  !define N3 "Tasti"
  !define N4 "Batteria"
  !define T_SV "Herta Voce: canale completo per la voce"
@@ -10,30 +42,43 @@
  !define T_SB "Herta Batteria: mix completo per batteria"
  !define T_SJ "Herta Jam: la band che ti segue"
  !define LNG "Italian"
- !define T_BENV "Benvenuto in Herta"
- !define T_BTXT "Installa i plugin Herta nelle cartelle che FL Studio e le altre DAW leggono da sole. Non devi copiare nulla a mano."
+ !define T_BENV "Benvenuto in ${ID}"
+ !define T_BTXT "Installa ${ID} nelle cartelle che FL Studio e le altre DAW leggono da sole. Non devi copiare nulla a mano."
  !define T_CHIUDI "Chiudi la DAW prima di continuare."
- !define T_FINT "Herta è installato"
+ !define T_FINT "${ID} è installato"
  !define T_B64 "Serve Windows a 64 bit."
  !define T_NODAW "Non ho trovato DAW nelle cartelle abituali: installo comunque nella cartella VST3 standard di Windows."
  !define T_SIDAW "DAW trovate su questo computer:"
- !define T_FL "In FL Studio:$\r$\n1. Apri Options > Manage plugins.$\r$\n2. Premi Find installed plugins.$\r$\n3. Cerca Herta e mettilo in uno slot del Mixer, sulla traccia della chitarra o della voce.$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128. Se entri da una pedaliera con ampli acceso, scegli IN: PEDALIERA."
- !define T_ALTRE "Apri la tua DAW e fai la scansione dei plugin VST3. Poi metti Herta come effetto sulla traccia della chitarra o della voce.$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128."
+ !define T_FL "In FL Studio:$\r$\n1. Apri Options > Manage plugins.$\r$\n2. Premi Find installed plugins.$\r$\n${T_DOVE}$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128. Se entri da una pedaliera con ampli acceso, scegli IN: PEDALIERA."
+ !define T_ALTRE "Apri la tua DAW e fai la scansione dei plugin VST3. ${T_DOVE2}$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128."
  !define T_ERR "Non riesco a scrivere il plugin. Chiudi la DAW e riprova."
  !define T_S1 "Herta: ampli, pedali e casse per chitarra"
  !define T_S2 "Anche in formato CLAP (Bitwig, REAPER)"
  !define T_D1 "-"
  !define T_D2 "-"
-Name "${P}"
-OutFile "..\pk\${P}-Installer.exe"
+!ifdef SOLO
+ !if "${SOLO}" == "CH"
+  !define PT "${T_S1}"
+ !else if "${SOLO}" == "Voce"
+  !define PT "${T_SV}"
+ !else if "${SOLO}" == "Jam"
+  !define PT "${T_SJ}"
+ !else if "${SOLO}" == "${N3}"
+  !define PT "${T_ST}"
+ !else
+  !define PT "${T_SB}"
+ !endif
+!endif
+Name "${ID}"
+OutFile "..\pk\${PF}-Installer.exe"
 RequestExecutionLevel admin
 ManifestDPIAware true
 SetCompressor /SOLID lzma
-InstallDir "$PROGRAMFILES64\${P}"
-BrandingText "${P} 4.1"
+InstallDir "$PROGRAMFILES64\${ID}"
+BrandingText "${ID} 4.1"
 VIProductVersion "4.1.0.0"
-VIAddVersionKey "ProductName" "${P}"
-VIAddVersionKey "FileDescription" "Installer ${P}"
+VIAddVersionKey "ProductName" "${ID}"
+VIAddVersionKey "FileDescription" "Installer ${ID}"
 VIAddVersionKey "FileVersion" "4.1.0"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_ICON "${P}.ico"
@@ -56,7 +101,7 @@ Var FL
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "${LNG}"
-!define UK "Software\Microsoft\Windows\CurrentVersion\Uninstall\${P}"
+!define UK "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 !macro TROVA cartella nome
   ${If} ${FileExists} "${cartella}\*.*"
     ${If} $DAW == ""
@@ -114,14 +159,18 @@ Var CLAPOK
 !macroend
 Section "-base"
   StrCpy $CLAPOK "0"
+  !ifdef SOLO
+  ${If} ${SectionIsSelected} 2
+!else
   ${If} ${SectionIsSelected} 6
+!endif
     StrCpy $CLAPOK "1"
   ${EndIf}
   SetOutPath "$INSTDIR"
   File "/oname=LEGGIMI.txt" "LEGGIMI-${P}.txt"
   File "LICENZE.txt"
   WriteUninstaller "$INSTDIR\Disinstalla.exe"
-  WriteRegStr HKLM "${UK}" "DisplayName" "${P}"
+  WriteRegStr HKLM "${UK}" "DisplayName" "${ID}"
   WriteRegStr HKLM "${UK}" "DisplayVersion" "4.1.0"
   WriteRegStr HKLM "${UK}" "Publisher" "Herta"
   WriteRegStr HKLM "${UK}" "DisplayIcon" "$INSTDIR\Disinstalla.exe"
@@ -129,6 +178,12 @@ Section "-base"
   WriteRegDWORD HKLM "${UK}" "NoModify" 1
   WriteRegDWORD HKLM "${UK}" "NoRepair" 1
 SectionEnd
+!ifdef SOLO
+Section "${PT}" S1
+  SectionIn RO
+  !insertmacro METTI "${PN}" "${PB}"
+SectionEnd
+!else
 Section "${T_S1}" S1
   !insertmacro METTI "${P}" "${P}"
 SectionEnd
@@ -144,10 +199,15 @@ SectionEnd
 Section "${T_SJ}" SJ
   !insertmacro METTI "${P} Jam" "${P}Jam"
 SectionEnd
+!endif
 Section /o "${T_S2}" S2
 SectionEnd
 Section "Uninstall"
   SetRegView 64
+!ifdef SOLO
+  RMDir /r "$COMMONFILES64\VST3\${PN}.vst3"
+  Delete "$COMMONFILES64\CLAP\${PN}.clap"
+!else
   RMDir /r "$COMMONFILES64\VST3\${P}.vst3"
   Delete "$COMMONFILES64\CLAP\${P}.clap"
   RMDir /r "$COMMONFILES64\VST3\${P} Voce.vst3"
@@ -158,6 +218,7 @@ Section "Uninstall"
   Delete "$COMMONFILES64\CLAP\${P} ${N4}.clap"
   RMDir /r "$COMMONFILES64\VST3\${P} Jam.vst3"
   Delete "$COMMONFILES64\CLAP\${P} Jam.clap"
+!endif
   Delete "$INSTDIR\LEGGIMI.txt"
   Delete "$INSTDIR\LICENZE.txt"
   Delete "$INSTDIR\Disinstalla.exe"
