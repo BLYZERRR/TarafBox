@@ -21,9 +21,6 @@ jobs:
             for c in vst3:VST3 clap:CLAP component:Components; do e=${c%%:*}; d="radice/Library/Audio/Plug-Ins/${c##*:}/$n.$e"; cp -R "build/bin/$p.$e" "$d"; codesign --force --deep -s - "$d"; done
           done
           mkdir -p script && printf '#!/bin/sh\nkillall -9 AudioComponentRegistrar 2>/dev/null\nexit 0\n' > script/postinstall && chmod +x script/postinstall
-          pkgbuild --analyze --root radice comp.plist
-          i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" comp.plist 2>/dev/null; do i=$((i+1)); done
-          pkgbuild --root radice --component-plist comp.plist --scripts script --identifier it.herta.plugins --version 4.1.0 --install-location / Herta-Mac.pkg
           # un installer per ogni plugin
           for p in $LISTA; do
             n=$(echo "$p" | sed 's/^Herta\(.\)/Herta \1/'); k=$(echo "$p" | sed 's/^Herta//'); [ -z "$k" ] && k=Chitarra
@@ -33,12 +30,23 @@ jobs:
             i=0; while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" uno.plist 2>/dev/null; do i=$((i+1)); done
             pkgbuild --root uno --component-plist uno.plist --scripts script --identifier "it.herta.$k" --version 4.1.0 --install-location / "Herta-$k-Mac.pkg"
           done
+          # installer unico: dentro scegli quali plugin mettere (Ad hoc / Personalizza)
+          python3 - <<'PY'
+          N=[("Chitarra","Herta: ampli, pedali e casse per chitarra"),("Tasti","Herta Tasti: pianoforti, archi, lead, bassi, 808"),("Voce","Herta Voce: canale completo per la voce"),("Batteria","Herta Batteria: mix completo per batteria"),("Jam","Herta Jam: la band che ti segue")]
+          x='<?xml version="1.0" encoding="utf-8"?>\n<installer-gui-script minSpecVersion="1"><title>Herta 4.1</title><options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/><domains enable_localSystem="true"/><choices-outline>'
+          x+=''.join('<line choice="%s"/>'%k for k,_ in N)+'</choices-outline>'
+          x+=''.join('<choice id="%s" title="%s"><pkg-ref id="it.herta.%s"/></choice><pkg-ref id="it.herta.%s" version="4.1.0">Herta-%s-Mac.pkg</pkg-ref>'%(k,t,k,k,k) for k,t in N)+'</installer-gui-script>'
+          open('dist.xml','w').write(x)
+          PY
+          productbuild --distribution dist.xml --package-path . Herta-Mac.pkg
           lipo -archs radice/Library/Audio/Plug-Ins/VST3/Herta.vst3/Contents/MacOS/*
       - uses: actions/upload-artifact@v4
         with: {name: Herta-Mac, path: "*.pkg"}
       - name: Controllo Audio Unit per Logic
         run: |
+          installer -pkg Herta-Mac.pkg -showChoicesXML -target / | grep -A1 choiceIdentifier | grep string
           sudo installer -pkg Herta-Mac.pkg -target /
+          ls /Library/Audio/Plug-Ins/VST3 /Library/Audio/Plug-Ins/Components
           killall -9 AudioComponentRegistrar || true
           sleep 5
           for u in "aufx HrtG" "aufx HrtV" "aumu HrtT" "aufx HrtB" "aufx HrtJ"; do echo "== $u"; auval -v $u Hrta | tail -4; auval -v $u Hrta > /dev/null || exit 1; done
