@@ -17,19 +17,26 @@
   !define ID "${P} ${SOLO}"
  !endif
 !else
+ !define PN "${P}"
  !define PF "${P}"
  !define ID "${P}"
 !endif
  !define SYN "Tasti"
- !define TD1 "3. Cerca ${ID} e mettilo in uno slot del Mixer, sulla traccia giusta."
- !define TD1S "3. Cerca ${ID} e aggiungilo al Channel Rack: è uno strumento."
- !define TD2 "Poi metti ${ID} come effetto sulla traccia giusta."
- !define TD2S "Poi aggiungi ${ID} come strumento su una traccia MIDI."
+ !define T_PED0 " Se entri da una pedaliera con ampli acceso, scegli IN: PEDALIERA."
+ !define TD1 "3. Cerca ${PN} e mettilo in uno slot del Mixer, sulla traccia giusta."
+ !define TD1S "3. Cerca ${PN} e aggiungilo al Channel Rack: è uno strumento."
+ !define TD2 "Poi metti ${PN} come effetto sulla traccia giusta."
+ !define TD2S "Poi aggiungi ${PN} come strumento su una traccia MIDI."
 !ifdef SOLO
  !if "${SOLO}" == "${SYN}"
   !define T_DOVE "${TD1S}"
   !define T_DOVE2 "${TD2S}"
  !endif
+!endif
+!if "${PN}" == "${P}"
+ !define T_PED "${T_PED0}"
+!else
+ !define T_PED ""
 !endif
 !ifndef T_DOVE
  !define T_DOVE "${TD1}"
@@ -49,7 +56,7 @@
  !define T_B64 "Serve Windows a 64 bit."
  !define T_NODAW "Non ho trovato DAW nelle cartelle abituali: installo comunque nella cartella VST3 standard di Windows."
  !define T_SIDAW "DAW trovate su questo computer:"
- !define T_FL "In FL Studio:$\r$\n1. Apri Options > Manage plugins.$\r$\n2. Premi Find installed plugins.$\r$\n${T_DOVE}$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128. Se entri da una pedaliera con ampli acceso, scegli IN: PEDALIERA."
+ !define T_FL "In FL Studio:$\r$\n1. Apri Options > Manage plugins.$\r$\n2. Premi Find installed plugins.$\r$\n${T_DOVE}$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128.${T_PED}"
  !define T_ALTRE "Apri la tua DAW e fai la scansione dei plugin VST3. ${T_DOVE2}$\r$\n$\r$\nUsa il driver ASIO della tua scheda con buffer 64 o 128."
  !define T_ERR "Non riesco a scrivere il plugin. Chiudi la DAW e riprova."
  !define T_S1 "Herta: ampli, pedali e casse per chitarra"
